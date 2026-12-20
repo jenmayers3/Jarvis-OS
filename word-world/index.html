@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word World</title>
+<meta name="claude:search" content="A blocky building and exploring game where children learn spellings by snapping letter bricks together to fix bridges, open doors and treasure chests. Words are read aloud, tricky bits are highlighted with memory tricks, and there are no tests or scores. Rewards are blocks and outfits for a free-build home base. Black and red Lego-style look, with a grown-ups page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#121214;--panel:#1d1d22;--panel2:#2a2a31;--ink:#f6f4f2;--mute:#bdb9b4;--red:#e0262d;--red2:#94131a;--gold:#ffc83d;--word:Andika,"Comic Sans MS",system-ui,sans-serif}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{background-image:linear-gradient(#ffffff06 1px,transparent 1px),linear-gradient(90deg,#ffffff06 1px,transparent 1px);background-size:32px 32px}
+input,textarea,select{user-select:text;-webkit-user-select:text;font:16px Lexend,system-ui,sans-serif}
+#app{min-height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:1240px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.05}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+h2{font-size:clamp(24px,3.4vw,32px);font-weight:800}
+h3{font-size:20px;font-weight:600}
+p{margin:0}
+button{font:inherit;color:inherit}
+.btn{font:600 20px/1.1 Lexend,system-ui,sans-serif;color:#fff;background:var(--red);border:0;border-radius:8px;padding:14px 22px;min-height:56px;box-shadow:0 5px 0 var(--red2),0 9px 16px #0008;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--red2),0 3px 6px #0008}
+.btn.dark{background:#3a3a43;box-shadow:0 5px 0 #18181c,0 9px 16px #0008}
+.btn.dark:active{box-shadow:0 1px 0 #18181c}
+.btn.sm{font-size:17px;min-height:48px;padding:10px 16px}
+.btn[disabled]{opacity:.45}
+.btn svg{width:26px;height:26px;flex:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bar h2{flex:1}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.center{justify-content:center}
+.bubble{position:relative;background:#fff;color:#141414;border-radius:16px;padding:16px 20px;font-size:clamp(19px,2.4vw,23px);line-height:1.4;box-shadow:0 6px 0 #0004;max-width:640px}
+.bubble::before{content:"";position:absolute;left:-12px;top:26px;border:12px solid transparent;border-left:0;border-right-color:#fff}
+.bubble .say{margin-top:10px}
+.talk{display:flex;gap:14px;align-items:flex-start}
+.talk .bot{width:clamp(70px,11vw,110px);flex:none}
+.panel{background:var(--panel);border-radius:12px;padding:18px;box-shadow:inset 0 0 0 2px #ffffff0d}
+.mute{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--panel2);border:2px solid transparent;border-radius:999px;padding:10px 18px;min-height:48px;font:600 18px Lexend,sans-serif;cursor:pointer}
+.chip.on{border-color:var(--red);background:#3a1416}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:54px;height:54px;border-radius:10px;border:3px solid #ffffff22;cursor:pointer;box-shadow:inset 0 -6px 0 #0003}
+.sw.on{border-color:#fff;box-shadow:0 0 0 3px var(--red),inset 0 -6px 0 #0003}
+.sw.locked{background:repeating-linear-gradient(45deg,#2a2a31 0 8px,#24242a 8px 16px)!important;display:grid;place-items:center;color:#777;font-weight:800;cursor:default}
+.field{display:block;width:100%;max-width:520px;font-size:22px;padding:14px 16px;border-radius:10px;border:3px solid #3a3a43;background:#0d0d10;color:#fff;font-family:var(--word)}
+.field:focus{border-color:var(--red)}
+
+/* hub */
+.hubtop{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.hubtop h1{flex:1}
+.grown{position:relative;overflow:hidden;background:transparent;border:2px solid #3a3a43;border-radius:999px;padding:8px 16px;min-height:44px;font-size:15px;color:var(--mute);cursor:pointer;touch-action:none}
+.grown i{position:absolute;inset:0;background:#e0262d55;transform-origin:left;transform:scaleX(0)}
+.grown span{position:relative}
+.heroline{display:flex;align-items:flex-end;gap:16px;margin:6px 0 18px}
+.heroline .hero{width:clamp(70px,10vw,100px);flex:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:16px}
+.card{background:var(--panel);border:0;border-radius:12px;padding:0;overflow:hidden;cursor:pointer;text-align:left;box-shadow:0 6px 0 #000,0 10px 18px #0006;transition:transform .1s}
+.card:active{transform:translateY(4px);box-shadow:0 2px 0 #000}
+.card svg.scene{display:block;width:100%;height:auto;aspect-ratio:2/1}
+.card .lbl{padding:12px 16px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.card .lbl b{font-size:20px;flex:1}
+.card .lbl small{color:var(--mute);font-size:15px;flex-basis:100%}
+.card.locked{cursor:default}
+.card.locked svg.scene{filter:grayscale(1) brightness(.45)}
+.card .lock{width:24px;height:24px;flex:none}
+.tilecard{display:grid;place-items:center;aspect-ratio:2/1;background:#26262c}
+.tilecard svg{height:clamp(70px,10vw,104px);width:auto}
+.ic svg{width:100%;height:100%}
+
+/* mission */
+.mission{display:flex;flex-direction:column;flex:1;gap:14px}
+.stage{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 6px 0 #000;background:#000}
+.stage svg.scene{display:block;width:100%;height:auto;aspect-ratio:2/1;max-height:28vh}
+.stage.tall svg.scene{max-height:44vh}
+.wordrow.small .brick{width:clamp(44px,7vw,66px);font-size:clamp(30px,5vw,46px)}
+.stage .bubblewrap{position:absolute;left:14px;right:14px;top:12px;display:flex;justify-content:flex-end}
+.stage .bubble{font-size:clamp(17px,2.2vw,22px);padding:12px 16px;max-width:min(560px,70%)}
+.stage .bubble::before{display:none}
+.wordrow{display:flex;justify-content:center;gap:clamp(6px,1.2vw,12px);flex-wrap:wrap;padding-top:12px}
+.brick{--c:#e0262d;position:relative;display:grid;place-items:center;width:clamp(54px,10vw,92px);aspect-ratio:1/1.05;border-radius:8px;background:var(--c);color:#fff;font:700 clamp(36px,7vw,64px)/1 var(--word);text-shadow:0 3px 0 #0005;box-shadow:inset 0 -7px 0 #0003,inset 0 4px 0 #ffffff30,0 5px 0 #0006;border:0;cursor:pointer;padding:0;margin-top:8px}
+.brick::before,.brick::after{content:"";position:absolute;top:-8px;width:24%;height:10px;background:var(--c);border-radius:5px 5px 1px 1px;box-shadow:inset 0 3px 0 #ffffff40,inset 0 -2px 0 #0002}
+.brick::before{left:16%}.brick::after{right:16%}
+.brick.hl{--c:#ffc83d;color:#3a1d00;text-shadow:none}
+.brick.used{visibility:hidden}
+.slot{width:clamp(54px,10vw,92px);aspect-ratio:1/1.05;border-radius:8px;border:3px dashed #ffffff40;margin-top:8px;display:grid;place-items:center}
+.slot.next{border-color:var(--gold);background:#ffc83d14}
+.slot .brick{margin:0;width:100%;cursor:default}
+.tray{display:flex;justify-content:center;gap:clamp(8px,1.5vw,16px);flex-wrap:wrap;padding:12px 0 4px;min-height:110px}
+.wob{animation:wob .45s}
+@keyframes wob{20%{transform:translateX(-8px) rotate(-6deg)}40%{transform:translateX(8px) rotate(6deg)}60%{transform:translateX(-5px) rotate(-3deg)}80%{transform:translateX(4px)}}
+.glow{animation:glow 1s infinite alternate}
+@keyframes glow{to{box-shadow:inset 0 -7px 0 #0003,0 0 0 5px var(--gold),0 0 26px 6px #ffc83daa}}
+.pop{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.tip{display:flex;gap:12px;align-items:center;justify-content:center;text-align:center;font-size:clamp(19px,2.4vw,24px);max-width:760px;margin:0 auto}
+.peek{position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:20}
+.loot{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+.lootitem{background:var(--panel2);border-radius:12px;padding:14px 18px;display:flex;gap:14px;align-items:center;font-size:20px;font-weight:600;animation:pop .5s}
+.lootitem .ic{width:64px;height:64px;flex:none;display:grid;place-items:center}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+.confetti i{position:absolute;top:-30px;width:16px;height:16px;border-radius:3px;animation:fall 2.4s ease-in forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+
+/* blocks */
+.blk{display:block;width:100%;height:100%;border-radius:2px}
+.build{display:flex;flex-direction:column;gap:12px;flex:1}
+.gridwrap{border-radius:12px;overflow:hidden;box-shadow:0 6px 0 #000;background:linear-gradient(#69bdf2,#cdeeff);touch-action:none}
+.grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));aspect-ratio:16/10;max-height:58vh;margin:0 auto}
+.grid div{border:1px solid #ffffff12;touch-action:none}
+.palette{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pal{width:62px;height:62px;padding:5px;border-radius:10px;background:var(--panel2);border:3px solid transparent;cursor:pointer}
+.pal.on{border-color:var(--gold)}
+.pal svg{width:100%;height:100%}
+.pal span.lbl{display:none}
+
+/* wardrobe & backpack */
+.ward{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:22px;align-items:start}
+.ward .hero{width:100%;max-width:200px}
+.opt h3{margin:16px 0 10px}
+@media(max-width:640px){.ward{grid-template-columns:minmax(0,1fr)}.ward .hero{max-width:130px;margin:0 auto}}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.bag div{background:var(--panel);border-radius:10px;padding:12px;text-align:center;font-size:16px}
+.bag .ic{width:56px;height:56px;margin:0 auto 8px}
+
+/* parent */
+.par{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.par .panel{display:flex;flex-direction:column;gap:12px}
+.wchips{display:flex;flex-wrap:wrap;gap:8px}
+.wchips span{background:var(--panel2);border-radius:8px;padding:6px 12px;font:600 18px var(--word)}
+.wchips span em{font:400 13px Lexend;color:var(--mute);font-style:normal;margin-left:6px}
+.wchips.comfy span{background:#1f3b26}
+.wchips.prac span{background:#3a2a10}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:130px}
+.days div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:13px;color:var(--mute)}
+.days b{display:block;width:70%;background:var(--red);border-radius:4px 4px 0 0;min-height:3px}
+.big{font-size:40px;font-weight:800;line-height:1}
+textarea.field{min-height:110px;font-size:18px}
+select.field{font-family:Lexend;font-size:18px}
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:30;padding:16px}
+.modal .panel{max-width:460px;display:flex;flex-direction:column;gap:16px}
+.setup{display:flex;flex-direction:column;gap:20px;max-width:900px;margin:0 auto;width:100%;padding-top:10px}
+.setup .preview{display:flex;gap:24px;align-items:flex-end;justify-content:center;background:linear-gradient(#5fb8f5,#c9ecff 70%,#5fbf3a 70%,#5fbf3a 76%,#8b5a2b 76%);border-radius:14px;padding:20px 20px 4%;box-shadow:0 6px 0 #000}
+.setup .preview svg{height:clamp(130px,22vw,200px);width:auto}
+.steps{display:flex;gap:8px}
+.steps i{width:30px;height:8px;border-radius:4px;background:#3a3a43}
+.steps i.on{background:var(--red)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><h1>Loading your world…</h1></div>
+<script>
+{
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const dayKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dayKey(new Date());
+
+/* ---------- content ---------- */
+const AREAS=[
+ {id:'forest',name:'Whispering Forest',tool:null,words:'cat dog sun red box hat pig bed cup map run top hen log bus jam fox web'},
+ {id:'caves',name:'Crystal Caves',tool:'lantern',words:'ship shop chop fish tree rain black frog crab sand duck king moon book green star rock boat'},
+ {id:'castle',name:'Red Rock Castle',tool:'key',words:'talk walk chalk said was they come some were there here one two water many any house'},
+ {id:'sky',name:'Sky Islands',tool:'hook',words:'because friend people could would should castle laugh again school every know write their'}
+].map(a=>({...a,words:a.words.split(' ')}));
+const TOOLS={lantern:{n:'Lantern',for:'Crystal Caves'},key:{n:'Castle key',for:'Red Rock Castle'},hook:{n:'Grappling hook',for:'Sky Islands'}};
+const UNLOCK_AT=10;
+
+const HOOKS={
+ talk:['al',"The L in talk is silent. Shh, it's sleeping!"],
+ walk:['al',"Just like talk! The L is fast asleep."],
+ chalk:['al',"Talk, walk, chalk. They all have a sleepy L."],
+ said:['ai',"Remember: Sally Ann Is Dancing. S, A, I, D."],
+ was:['a',"Was sounds like woz, but it uses an A."],
+ they:['ey',"They starts with the, then add a Y."],
+ come:['e',"Come has a quiet E at the end."],
+ some:['e',"Some has a quiet E at the end, just like come."],
+ were:['ere',"Were is we, plus R, E."],
+ there:['here',"There has here hiding inside it!"],
+ here:['ere',"Here is hiding inside there and where."],
+ one:['o',"One starts with an O, even though it sounds like won."],
+ two:['w',"Two has a W, like twins. Two twins!"],
+ water:['a',"The A in water says aw."],
+ many:['any',"Many is any, with an M in front."],
+ any:['a',"Any starts with an A, but sounds like enny."],
+ house:['ou',"O and U say ow, like a mouse in a house."],
+ because:['ause',"Big Elephants Can Always Understand Small Elephants."],
+ friend:['end',"You're my friend to the end. F, R, I, end."],
+ people:['eo',"People has a sneaky O after the E."],
+ could:['oul',"O U Lucky Duck! Could, would and should all have it."],
+ would:['oul',"O U Lucky Duck! Just like could."],
+ should:['oul',"O U Lucky Duck! Just like could and would."],
+ castle:['t',"The T in castle is silent, like a quiet knight."],
+ laugh:['augh',"Laugh And U Get Happy!"],
+ again:['gain',"Again is A, plus gain."],
+ school:['ch',"School has a hidden H after the C."],
+ every:['ever',"Every is ever, plus a Y."],
+ know:['k',"The K in know is silent. Knock knock!"],
+ write:['w',"The W in write is silent. Shh!"],
+ their:['ei',"Their has an I in it, like I own it. It belongs to them."],
+ black:['ck',"C and K are best friends at the end of black."],
+ duck:['ck',"Duck ends with C, K. Two letters working together."],
+ rock:['ck',"Rock ends with C, K, just like duck."],
+ ship:['sh',"S and H team up to say sh."],
+ shop:['sh',"S and H team up to say sh, like in ship."],
+ chop:['ch',"C and H team up to say ch."],
+ fish:['sh',"Fish ends with the S H team."],
+ tree:['ee',"Double E says ee, like in tree."],
+ green:['ee',"Double E again, just like tree!"],
+ rain:['ai',"A and I team up to say ay in rain."],
+ moon:['oo',"Double O says oo, like the moon."],
+ book:['oo',"Double O again, just like moon."],
+ boat:['oa',"O and A team up to say oh in boat."],
+ king:['ng',"N and G team up at the end of king."],
+ star:['ar',"A and R say ar, like a pirate. Arrr!"]
+};
+const EASYTIPS=["Look at each letter. Can you see the word in your head?","Say the sounds slowly as you look.","Take a good look. Picture it like a Lego build!"];
+const CONF={a:'o',o:'a',e:'i',i:'e',c:'k',k:'c',s:'z',w:'u',y:'i',u:'o',l:'r',h:'n',r:'w',t:'d',d:'b',b:'d'};
+
+const NPCS={forest:['Farmer Fen','Baker Bea','Woodcutter Wren'],caves:['Miner Max','Gem-finder Gus','Digger Dot'],castle:['Sir Rowan','Cook Tilly','Guard Bram'],sky:['Captain Cloud','Pilot Pip','Sky-gardener Sol']};
+const TPL=[
+ {o:'sign',ask:"Oh no! {npc}'s shop sign has fallen down. Let's build the word for the sign!",done:"The sign is back up. {npc} is so happy!"},
+ {o:'bridge',ask:"The bridge is broken! Building the magic word will fix it.",done:"The bridge is fixed. Off we go!"},
+ {o:'chest',ask:"We found a treasure chest! {npc} says it opens with a secret word.",done:"The chest is open. Treasure!"},
+ {o:'door',ask:"This door has a word lock. Let's build the word to open it!",done:"The door swung open!"}
+];
+const OOPS=["Ooh, close! Try another one.","Not that one. Listen again:","Hmm, have another look.","Nearly! Try a different brick."];
+const YAY=["Brilliant!","Amazing building!","You did it!","Super spelling, builder!","Awesome work!"];
+
+const COLS={red:'#d7262d',black:'#26262c',blue:'#2f6fd6',green:'#3a9b46',grey:'#8a8f96',gold:'#e8b52b',purple:'#7b4bc9',white:'#eeeeee'};
+const SKINS=['#f6d2b5','#e8b48f','#c98b5e','#9a6440','#6b4226'];
+const HAIRS={black:'#1b1b1b',brown:'#5a3a1e',blonde:'#e6c15a',ginger:'#c4652a',red:'#b3121b'};
+const HATS={none:'No hat',cap:'Red cap',helmet:'Iron helmet',crown:'Gold crown',knight:'Knight helmet',band:'Red headband'};
+const BLOCKS={
+ grass:{n:'Grass',c:'#8b5a2b'},dirt:{n:'Dirt',c:'#8b5a2b'},stone:{n:'Stone',c:'#8d9197'},wood:{n:'Wood planks',c:'#b98446'},
+ brick:{n:'Red brick',c:'#c42a26'},leaves:{n:'Leaves',c:'#2f8a3a'},glass:{n:'Glass',c:'#bfe6ff'},obsidian:{n:'Black stone',c:'#1d1a24'},
+ sand:{n:'Sand',c:'#e6cf8b'},water:{n:'Water',c:'#2f7fe0'},gold:{n:'Gold block',c:'#f2c230'},lava:{n:'Lava',c:'#ff5a1f'},
+ crystal:{n:'Crystal',c:'#a46bff'},snow:{n:'Snow',c:'#f4f8fb'},ice:{n:'Ice',c:'#9fdcf5'},pumpkin:{n:'Pumpkin',c:'#f08a1c'},
+ books:{n:'Bookshelf',c:'#7a4a22'},mushroom:{n:'Red mushroom',c:'#d7262d'},lamp:{n:'Glow lamp',c:'#ffe58a'}
+};
+const LOOT=[
+ {t:'block',id:'brick'},{t:'shirt',id:'black'},{t:'block',id:'leaves'},{t:'hat',id:'cap'},{t:'block',id:'glass'},
+ {t:'block',id:'obsidian'},{t:'cape',id:'cape'},{t:'block',id:'sand'},{t:'legs',id:'red'},{t:'block',id:'water'},
+ {t:'hat',id:'helmet'},{t:'block',id:'gold'},{t:'shirt',id:'gold'},{t:'block',id:'lava'},{t:'block',id:'crystal'},
+ {t:'hat',id:'crown'},{t:'block',id:'snow'},{t:'shirt',id:'purple'},{t:'block',id:'ice'},{t:'hat',id:'knight'},
+ {t:'block',id:'pumpkin'},{t:'legs',id:'gold'},{t:'block',id:'books'},{t:'hat',id:'band'},{t:'block',id:'mushroom'},
+ {t:'block',id:'lamp'},{t:'shirt',id:'white'},{t:'legs',id:'white'}
+];
+const START_HAVE=['block:grass','block:dirt','block:stone','block:wood','shirt:red','shirt:blue','shirt:green','shirt:grey','legs:black','legs:blue','legs:grey','hat:none'];
+const COLS_W=16,ROWS_W=10;
+const lootName=l=>l.t==='block'?BLOCKS[l.id].n+' blocks':l.t==='shirt'?cap(l.id)+' shirt':l.t==='legs'?cap(l.id)+' trousers':l.t==='hat'?HATS[l.id]:l.t==='cape'?'Red hero cape':l.t==='tool'?TOOLS[l.id].n:'';
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+/* ---------- state ---------- */
+const KEY='wordworld.v1';
+function fresh(){
+ const world=Array(COLS_W*ROWS_W).fill('');
+ for(let c=0;c<COLS_W;c++){world[(ROWS_W-2)*COLS_W+c]='grass';world[(ROWS_W-1)*COLS_W+c]='dirt'}
+ return {v:1,setup:false,gameName:'',hero:{name:'',skin:1,hair:'brown',shirt:'red',legs:'black',hat:'none',cape:false},bot:{name:''},
+  have:Object.fromEntries(START_HAVE.map(k=>[k,1])),lootIdx:0,words:{},custom:[],world,days:{},
+  settings:{mins:10,rate:0.9,voice:true},savedAt:0};
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);return {...fresh(),...s,settings:{...fresh().settings,...(s.settings||{})}}}}catch(e){}return null}
+let S=load()||fresh();
+const hot=window.claude?.hot;
+if(hot?.data?.S&&(hot.data.S.savedAt||0)>(S.savedAt||0))S=hot.data.S;
+hot?.snapshot?.(()=>({S}));
+
+let db=null,uid=null,saveT=0,writing=Promise.resolve(),pendingRemote=null;
+function save(){
+ S.savedAt=Date.now();
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ clearTimeout(saveT);saveT=setTimeout(pushDb,1500);
+}
+function pushDb(){
+ if(!db||!uid)return;
+ const json=JSON.stringify(S),savedAt=S.savedAt;
+ writing=writing.then(()=>db.doc('data/users/'+uid+'/game').set({json,savedAt})).catch(()=>{});
+}
+(async()=>{
+ if(!window.claude?.use)return;
+ const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+ if(!d||!u)return;
+ const id=await u.id();if(!id)return;
+ const snap=await d.doc('data/users/'+id+'/game').get();
+ db=d;uid=id;
+ if(snap.exists){
+  const r=snap.data();let remote=null;try{remote=JSON.parse(r.json)}catch(e){}
+  if(remote&&(remote.savedAt||0)>(S.savedAt||0)){pendingRemote=remote;adoptRemote()}
+  else if(S.setup)pushDb();
+ }else if(S.setup)pushDb();
+})().catch(()=>{});
+function adoptRemote(){
+ if(!pendingRemote)return;
+ if(screen==='hub'||(screen==='setup'&&!S.setup)){
+  S={...fresh(),...pendingRemote,settings:{...fresh().settings,...(pendingRemote.settings||{})}};pendingRemote=null;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  go(S.setup?'hub':'setup');
+ }
+}
+
+/* ---------- sound & speech ---------- */
+let ac=null;
+function tone(freqs,dur=.12,type='square',vol=.05){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  let t=ac.currentTime;freqs.forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);t+=dur*.8})}catch(e){}
+}
+const sfx={snap:()=>tone([660,990],.07),soft:()=>tone([330,300],.14,'sine',.06),win:()=>tone([523,659,784,1047],.14),loot:()=>tone([784,988,1319],.12,'triangle',.07),tap:()=>tone([520],.04,'sine',.04)};
+let tts=null;
+if(window.claude?.use)claude.use('tts').then(t=>{tts=t}).catch(()=>{});
+function webSay(t){
+ try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=S.settings.rate;
+  const v=s.getVoices().find(v=>v.lang==='en-GB')||s.getVoices().find(v=>/^en/.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}
+}
+function say(t){
+ if(!S.settings.voice||!t)return;
+ if(tts){tts.speak(t,{rate:S.settings.rate,language:'en'}).catch(e=>{if(e&&(e.code==='not_granted'||e.code==='unavailable')){tts=null;webSay(t)}})}
+ else webSay(t);
+}
+const spell=w=>w.toUpperCase().split('').join(', ');
+
+/* ---------- time ---------- */
+let lastAct=Date.now(),sessionSecs=0,wrapShown=false;
+for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{lastAct=Date.now()},true);
+setInterval(()=>{
+ if(document.hidden||Date.now()-lastAct>90000||!S.setup)return;
+ sessionSecs+=5;const k=today();S.days[k]=(S.days[k]||0)+5;
+ if(sessionSecs%60===0)save();
+},5000);
+
+/* ---------- drawing ---------- */
+let gid=0;
+function heroG(h){
+ const sk=SKINS[h.skin]||SKINS[1],hr=HAIRS[h.hair]||HAIRS.brown,sh=COLS[h.shirt]||COLS.red,lg=COLS[h.legs]||COLS.black;
+ let s='';
+ if(h.cape)s+=`<path d="M3 8 H13 L14.5 28 H1.5Z" fill="#b3121b"/><path d="M8 8 H13 L14.5 28 H8Z" fill="#8e0d15"/>`;
+ s+=`<rect x="4" y="20" width="4" height="11" fill="${lg}"/><rect x="8" y="20" width="4" height="11" fill="${lg}"/><rect x="10" y="20" width="2" height="11" fill="#0003"/>
+ <rect x="4" y="30" width="4" height="2.5" fill="#1a1a1a"/><rect x="8" y="30" width="4" height="2.5" fill="#1a1a1a"/>
+ <rect x="4" y="8" width="8" height="12.5" fill="${sh}"/><rect x="10" y="8" width="2" height="12.5" fill="#0002"/><rect x="4" y="8" width="8" height="1" fill="#fff2"/>
+ <rect x="4" y="19.2" width="8" height="1.3" fill="#0005"/>
+ <rect x="1" y="8" width="3" height="9.5" fill="${sh}"/><rect x="12" y="8" width="3" height="9.5" fill="${sh}"/><rect x="13.5" y="8" width="1.5" height="9.5" fill="#0002"/>
+ <rect x="1" y="17.5" width="3" height="2.5" fill="${sk}"/><rect x="12" y="17.5" width="3" height="2.5" fill="${sk}"/>
+ <rect x="4" y="0" width="8" height="8" fill="${sk}"/><rect x="10.5" y="0" width="1.5" height="8" fill="#0002"/>
+ <rect x="5.2" y="4" width="1.8" height="1.6" fill="#fff"/><rect x="9" y="4" width="1.8" height="1.6" fill="#fff"/>
+ <rect x="5.9" y="4.2" width="1.1" height="1.4" fill="#2b3a7a"/><rect x="9.7" y="4.2" width="1.1" height="1.4" fill="#2b3a7a"/>
+ <rect x="6.8" y="6.3" width="2.4" height=".7" fill="#7a3b2e"/>`;
+ const hat=h.hat||'none';
+ if(hat==='knight')s+=`<rect x="3.6" y="-.6" width="8.8" height="8.8" fill="#9aa0a8"/><rect x="10.6" y="-.6" width="1.8" height="8.8" fill="#0002"/><rect x="5" y="3.9" width="6" height="1.4" fill="#141414"/><rect x="7.3" y="-2.6" width="1.4" height="2.2" fill="#d7262d"/>`;
+ else{
+  s+=`<rect x="4" y="0" width="8" height="2.2" fill="${hr}"/><rect x="4" y="0" width="1.2" height="4.2" fill="${hr}"/><rect x="10.8" y="0" width="1.2" height="3.4" fill="${hr}"/>`;
+  if(hat==='cap')s+=`<rect x="3.6" y="-1.4" width="8.8" height="2.8" fill="#d7262d"/><rect x="8" y=".9" width="6.4" height="1.1" fill="#a61b21"/>`;
+  if(hat==='helmet')s+=`<rect x="3.5" y="-1.2" width="9" height="3.2" fill="#9aa0a8"/><rect x="3.5" y="2" width="1.3" height="3.2" fill="#9aa0a8"/><rect x="11.2" y="2" width="1.3" height="3.2" fill="#80868e"/><rect x="3.5" y="-1.2" width="9" height=".8" fill="#fff4"/>`;
+  if(hat==='crown')s+=`<path d="M4 1 V-2.6 L5.8 -.8 L8 -3.2 L10.2 -.8 L12 -2.6 V1Z" fill="#f2c230"/><rect x="7.4" y="-.6" width="1.2" height="1.2" fill="#d7262d"/>`;
+  if(hat==='band')s+=`<rect x="3.8" y="1.6" width="8.4" height="1.3" fill="#d7262d"/><rect x="12" y="1.8" width="1.6" height="3" fill="#d7262d"/>`;
+ }
+ return s;
+}
+const heroSVG=(h,cls='hero')=>`<svg class="${cls}" viewBox="0 -4 16 37" role="img" aria-label="Your hero">${heroG(h)}</svg>`;
+function botG(){
+ return `<rect x="9.4" y="0" width="1.2" height="4" fill="#55555f"/><rect x="8.4" y="-1.6" width="3.2" height="3" rx="1" fill="#ff3b3b"/>
+ <rect x="3" y="4" width="14" height="10" rx="1.5" fill="#33343c"/><rect x="14.5" y="4" width="2.5" height="10" fill="#0003"/><rect x="3" y="4" width="14" height="1.2" fill="#fff2"/>
+ <rect x="4.6" y="6.4" width="10.8" height="4.6" rx="1" fill="#0b0b0e"/><rect x="6" y="7.6" width="2.6" height="2.2" fill="#ff3b3b"/><rect x="11.4" y="7.6" width="2.6" height="2.2" fill="#ff3b3b"/>
+ <rect x="1.4" y="7" width="1.6" height="4" fill="#55555f"/><rect x="17" y="7" width="1.6" height="4" fill="#55555f"/>
+ <rect x="5" y="14.5" width="10" height="7" rx="1" fill="#26272e"/><rect x="8.6" y="16.4" width="2.8" height="2.8" rx=".6" fill="#e0262d"/>
+ <rect x="4" y="22" width="12" height="2" rx="1" fill="#55555f"/>`;
+}
+const botSVG=(cls='bot')=>`<svg class="${cls} bob" viewBox="0 -2 20 27" role="img" aria-label="Your robot helper">${botG()}</svg>`;
+function tree(x,y,s){const w=26*s,h=26*s;return `<rect x="${x-3*s}" y="${y-24*s}" width="${6*s}" height="${24*s}" fill="#6e4220"/><rect x="${x-w/2}" y="${y-24*s-h}" width="${w}" height="${h}" fill="#2f8a3a"/><rect x="${x-w/2}" y="${y-24*s-h}" width="${w*.45}" height="${h*.5}" fill="#45a84f"/><rect x="${x+w/2-6*s}" y="${y-24*s-h}" width="${6*s}" height="${h}" fill="#0002"/>`}
+function bg(area){
+ const g='sg'+(++gid);
+ const sky=(a,b)=>`<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="200" fill="url(#${g})"/>`;
+ if(area==='caves')return sky('#3b2d55','#16111f')+
+  `<path d="M0 0 H400 V18 L380 40 L365 18 L330 52 L310 20 L270 34 L240 16 L200 46 L170 18 L130 38 L100 16 L60 44 L35 18 L0 30Z" fill="#241c33"/>
+  <path d="M0 160 V110 L30 96 L60 120 L100 100 L130 126 V160Z M300 160 V120 L330 100 L360 116 L400 96 V160Z" fill="#2c2340"/>
+  ${[[30,150],[48,155],[362,148],[380,156],[150,60]].map(([x,y])=>`<path d="M${x} ${y} l6 -22 l6 22z" fill="#a46bff"/><path d="M${x+6} ${y-22} l6 22 h-6z" fill="#7b4bc9"/>`).join('')}
+  <circle cx="80" cy="128" r="60" fill="#ffd27a" opacity=".12"/>
+  <rect y="160" width="400" height="40" fill="#5d5f66"/><rect y="160" width="400" height="5" fill="#7a7d85"/>
+  ${[20,90,170,250,330].map(x=>`<rect x="${x}" y="176" width="22" height="8" fill="#4a4c52"/>`).join('')}`;
+ if(area==='castle')return sky('#ff9a66','#6b2d6e')+
+  `<circle cx="70" cy="46" r="16" fill="#ffe3b0" opacity=".9"/>
+  <g fill="#4a2448"><rect x="230" y="60" width="150" height="100"/>${[230,254,278,302,326,350].map(x=>`<rect x="${x}" y="50" width="14" height="12"/>`).join('')}
+  <rect x="210" y="34" width="34" height="126"/><rect x="366" y="34" width="34" height="126"/>${[210,226,366,382].map(x=>`<rect x="${x}" y="26" width="10" height="10"/>`).join('')}</g>
+  <rect x="220" y="60" width="8" height="12" fill="#ffc83d" opacity=".8"/><rect x="380" y="60" width="8" height="12" fill="#ffc83d" opacity=".8"/>
+  <path d="M0 160 Q100 138 200 150 T400 146 V200 H0Z" fill="#3f6b3a"/>
+  <rect y="160" width="400" height="40" fill="#6d6a72"/><rect y="160" width="400" height="4" fill="#8a8790"/>
+  ${[0,40,80,120,160,200,240,280,320,360].map((x,i)=>`<rect x="${x+(i%2)*10}" y="${172+(i%3)*6}" width="30" height="6" fill="#5a5760"/>`).join('')}`;
+ if(area==='sky')return sky('#6fc7ff','#e6f7ff')+
+  [[40,40,1],[250,28,1.3],[330,80,.8],[150,70,.7]].map(([x,y,s])=>`<g fill="#fff" opacity=".9"><rect x="${x}" y="${y}" width="${50*s}" height="${12*s}"/><rect x="${x+10*s}" y="${y-8*s}" width="${26*s}" height="${10*s}"/></g>`).join('')+
+  `<g><rect x="300" y="118" width="60" height="8" fill="#5fbf3a"/><path d="M300 126 H360 L345 146 H315Z" fill="#8b5a2b"/></g>
+  <rect y="160" width="400" height="6" fill="#5fbf3a"/><path d="M0 166 H400 V184 L370 200 H330 L300 188 L250 200 H170 L130 186 L80 200 H40 L0 188Z" fill="#8b5a2b"/><path d="M0 166 H400 V172 H0Z" fill="#0001"/>`;
+ if(area==='home')return sky('#ffb27a','#7a5fc0')+`<rect y="160" width="400" height="10" fill="#5fbf3a"/><rect y="170" width="400" height="30" fill="#8b5a2b"/>
+  <g><rect x="140" y="100" width="120" height="60" fill="#c42a26"/><path d="M130 100 L200 60 L270 100Z" fill="#26262c"/><rect x="186" y="124" width="28" height="36" fill="#6e4220"/><rect x="152" y="114" width="22" height="20" fill="#bfe6ff"/><rect x="226" y="114" width="22" height="20" fill="#bfe6ff"/></g>${tree(60,160,1)}${tree(340,160,.9)}`;
+ return sky('#5fb8f5','#c9ecff')+`<circle cx="340" cy="38" r="18" fill="#fff3b0"/>
+  <path d="M0 150 Q60 112 130 140 T260 128 T400 136 V200 H0Z" fill="#9fd58a"/>
+  ${tree(28,160,.9)}${tree(186,160,.7)}${tree(372,160,1)}
+  <rect y="160" width="400" height="10" fill="#5fbf3a"/><rect y="170" width="400" height="30" fill="#8b5a2b"/>
+  ${[30,110,200,280,350].map((x,i)=>`<rect x="${x}" y="${178+(i%2)*8}" width="8" height="6" fill="#6e4220"/>`).join('')}`;
+}
+function obj(o,fixed,word){
+ if(o==='sign'){
+  if(fixed)return `<g class="popin"><rect x="287" y="108" width="7" height="52" fill="#6e4220"/><rect x="236" y="88" width="110" height="38" fill="#c9914f" stroke="#6e4220" stroke-width="4"/><text x="291" y="115" text-anchor="middle" font-family="Andika,sans-serif" font-weight="700" font-size="24" fill="#3a220f">${esc(word)}</text></g>`;
+  return `<rect x="287" y="108" width="7" height="52" fill="#6e4220"/><g transform="rotate(8 300 152)"><rect x="246" y="146" width="110" height="12" fill="#c9914f" stroke="#6e4220" stroke-width="3"/></g>${[0,1,2].map(i=>`<rect x="${255+i*30}" y="${138-i*3}" width="10" height="10" fill="#e0262d" transform="rotate(${i*25} ${260+i*30} ${143-i*3})"/>`).join('')}`;
+ }
+ if(o==='bridge'){
+  const water=`<rect x="228" y="160" width="124" height="40" fill="#2f7fe0"/><rect x="228" y="160" width="124" height="5" fill="#6fb0ff"/><rect x="222" y="160" width="6" height="40" fill="#6e4220"/><rect x="352" y="160" width="6" height="40" fill="#6e4220"/>`;
+  if(fixed)return water+`<g class="popin"><rect x="220" y="152" width="140" height="9" fill="#b98446"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="${222+i*20}" y="152" width="2" height="9" fill="#6e4220"/>`).join('')}<rect x="222" y="128" width="5" height="26" fill="#6e4220"/><rect x="353" y="128" width="5" height="26" fill="#6e4220"/><path d="M224 130 Q290 150 356 130" stroke="#d9c08a" stroke-width="2" fill="none"/></g>`;
+  return water+`<rect x="220" y="152" width="26" height="9" fill="#b98446"/><rect x="334" y="152" width="26" height="9" fill="#b98446"/><rect x="270" y="172" width="34" height="6" fill="#b98446" transform="rotate(-8 287 175)"/>`;
+ }
+ if(o==='chest'){
+  if(fixed)return `<g class="popin"><circle cx="290" cy="128" r="34" fill="#ffd54a" opacity=".35"/><path d="M262 128 L268 100 H312 L318 128Z" fill="#7a4a22"/><rect x="262" y="128" width="56" height="32" fill="#8b5a2b"/><rect x="262" y="128" width="56" height="5" fill="#f2c230"/>${[0,1,2,3].map(i=>`<rect x="${270+i*11}" y="${118-(i%2)*6}" width="8" height="8" fill="#f2c230"/>`).join('')}<rect x="262" y="144" width="56" height="3" fill="#6e4220"/></g>`;
+  return `<rect x="262" y="128" width="56" height="32" fill="#8b5a2b"/><rect x="262" y="120" width="56" height="12" fill="#7a4a22"/><rect x="262" y="130" width="56" height="4" fill="#f2c230"/><rect x="284" y="134" width="12" height="12" fill="#f2c230"/><rect x="288" y="138" width="4" height="5" fill="#3a220f"/>`;
+ }
+ const arch=`<rect x="244" y="74" width="92" height="86" fill="#8d9197"/>${[0,1,2,3].map(r=>`<rect x="244" y="${74+r*22}" width="92" height="2" fill="#6f7379"/>`).join('')}<rect x="328" y="74" width="8" height="86" fill="#0002"/>`;
+ if(fixed)return arch+`<g class="popin"><rect x="264" y="96" width="52" height="64" fill="#1a1424"/><path d="M264 160 L290 96 L316 160Z" fill="#ffd54a" opacity=".35"/><rect x="250" y="96" width="14" height="64" fill="#6e4220"/></g>`;
+ return arch+`<rect x="264" y="96" width="52" height="64" fill="#6e4220"/>${[0,1,2].map(i=>`<rect x="${264+i*17}" y="96" width="2" height="64" fill="#4e2e14"/>`).join('')}<rect x="282" y="122" width="16" height="14" fill="#9aa0a8"/><rect x="287" y="127" width="6" height="6" fill="#26262c"/>`;
+}
+function scene(area,o,fixed,word){
+ return `<svg class="scene" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(AREAS.find(a=>a.id===area)?.name||'Home Base')}">${bg(area)}${o?obj(o,fixed,word):''}
+ <g transform="translate(58 89) scale(2)">${heroG(S.hero)}</g><g class="bob" transform="translate(110 112) scale(1.6)">${botG()}</g></svg>`;
+}
+function blockStyle(id){
+ const b=BLOCKS[id];if(!b)return '';const c=b.c;
+ const bev='box-shadow:inset 0 0 0 1px #0003,inset -3px -3px 0 #0002,inset 3px 3px 0 #ffffff26;';
+ const spots=`radial-gradient(circle at 28% 30%,#0002 0 9%,transparent 10%),radial-gradient(circle at 72% 68%,#0002 0 9%,transparent 10%),radial-gradient(circle at 70% 25%,#fff1 0 7%,transparent 8%)`;
+ const m={
+  grass:`linear-gradient(#5fbf3a 0 32%,#3f9a2c 32% 40%,transparent 40%),${spots},${c}`,
+  wood:`repeating-linear-gradient(#0000 0 22%,#0003 22% 25%),${c}`,
+  brick:`linear-gradient(#ddd6 0 0) 0 48%/100% 8% no-repeat,linear-gradient(90deg,transparent 46%,#ddd6 46% 54%,transparent 54%) 0 0/100% 48% no-repeat,linear-gradient(90deg,transparent 20%,#ddd6 20% 28%,transparent 28% 72%,#ddd6 72% 80%,transparent 80%) 0 100%/100% 52% no-repeat,${c}`,
+  glass:`linear-gradient(135deg,transparent 28%,#fff9 30% 38%,transparent 40% 55%,#fff6 57% 61%,transparent 63%),#bfe6ff66`,
+  water:`linear-gradient(#ffffff40 0 14%,transparent 14%),${spots},${c}`,
+  books:`linear-gradient(${c} 0 14%,transparent 14% 86%,${c} 86%),repeating-linear-gradient(90deg,#b8322b 0 20%,#2e5fb3 20% 40%,#e0b23a 40% 60%,#3b8f4a 60% 80%)`,
+  mushroom:`radial-gradient(circle at 30% 32%,#fff 0 13%,transparent 14%),radial-gradient(circle at 70% 66%,#fff 0 13%,transparent 14%),radial-gradient(circle at 74% 24%,#fff 0 8%,transparent 9%),${c}`,
+  lamp:`radial-gradient(circle,#fff 0 22%,transparent 60%),${c}`,
+  gold:`linear-gradient(135deg,#fff6 0 18%,transparent 18%),${c}`,
+  ice:`linear-gradient(135deg,transparent 30%,#fff8 32% 38%,transparent 40%),${c}`,
+  pumpkin:`repeating-linear-gradient(90deg,#0000 0 30%,#0002 30% 34%),${c}`
+ };
+ return `background:${m[id]||spots+','+c};${bev}${id==='lamp'?'box-shadow:0 0 14px #ffe58a,inset 0 0 0 1px #0003;':''}`;
+}
+const blockIcon=id=>`<span class="blk" style="${blockStyle(id)}"></span>`;
+const ICON={
+ speaker:`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+ eye:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg>`,
+ lock:`<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" fill="#bdb9b4"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#bdb9b4" stroke-width="2.5" fill="none"/></svg>`,
+ back:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ lantern:`<svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="3" fill="#55555f"/><rect x="6" y="5" width="12" height="15" rx="2" fill="#33343c"/><rect x="8" y="7" width="8" height="11" fill="#ffd27a"/><rect x="7" y="20" width="10" height="2" fill="#55555f"/></svg>`,
+ key:`<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="5" fill="none" stroke="#f2c230" stroke-width="3"/><path d="M12 12h10M18 12v4M21 12v3" stroke="#f2c230" stroke-width="3"/></svg>`,
+ hook:`<svg viewBox="0 0 24 24"><path d="M12 2v12" stroke="#9aa0a8" stroke-width="3"/><path d="M5 10c0 6 3 9 7 9s7-3 7-9" stroke="#9aa0a8" stroke-width="3" fill="none"/><path d="M12 14v6" stroke="#9aa0a8" stroke-width="3"/><circle cx="12" cy="2.5" r="2" fill="#d7262d"/></svg>`
+};
+function lootIcon(l){
+ if(l.t==='block')return `<span class="ic">${blockIcon(l.id)}</span>`;
+ if(l.t==='tool')return `<span class="ic">${ICON[l.id]}</span>`;
+ const h={...S.hero};if(l.t==='shirt')h.shirt=l.id;if(l.t==='legs')h.legs=l.id;if(l.t==='hat')h.hat=l.id;if(l.t==='cape')h.cape=true;
+ return `<span class="ic">${heroSVG(h,'')}</span>`;
+}
+
+/* ---------- logic ---------- */
+const st=w=>S.words[w]||(S.words[w]={seen:0,clean:0,helped:0,last:0});
+const areaIdx=id=>AREAS.findIndex(a=>a.id===id);
+const unlocked=i=>i===0||!!S.have['tool:'+AREAS[i].tool];
+const builtIn=i=>AREAS[i].words.filter(w=>S.words[w]?.seen).length;
+let recent=[];
+function pickWord(ai){
+ const ok=w=>!recent.includes(w);
+ const s=w=>S.words[w]||{seen:0,clean:0,helped:0};
+ const custom=S.custom.map(c=>c.w).filter(w=>ok(w)&&s(w).clean<3);
+ if(custom.length&&Math.random()<.4)return rnd(custom);
+ const pool=AREAS.slice(0,ai+1).flatMap(a=>a.words);
+ const practice=pool.filter(w=>ok(w)&&s(w).helped>0&&s(w).clean<2);
+ if(practice.length&&Math.random()<.35)return rnd(practice);
+ const fr=AREAS[ai].words.filter(w=>ok(w)&&!s(w).seen);
+ if(fr.length)return fr[0];
+ const own=AREAS[ai].words.filter(ok);
+ const min=Math.min(...own.map(w=>s(w).clean));
+ return rnd(own.filter(w=>s(w).clean===min));
+}
+function hookFor(w){
+ const c=S.custom.find(c=>c.w===w);if(c&&c.hook)return [null,c.hook];
+ return HOOKS[w]||null;
+}
+function markWord(w){
+ const h=hookFor(w);let part=h&&h[0];const i=part?w.indexOf(part):-1;
+ return w.split('').map((l,k)=>`<span class="brick${i>=0&&k>=i&&k<i+part.length?' hl':''}" style="--c:${COLR[k%COLR.length]}" aria-hidden="true">${esc(l)}</span>`).join('');
+}
+const COLR=['#e0262d','#2f6fd6','#3a9b46','#d98a12','#7b4bc9','#1f1f25'];
+
+/* ---------- screens ---------- */
+let screen='setup',M=null,setupStep=0,buildTool='grass',modal=null;
+function go(s){screen=s;render();window.scrollTo(0,0)}
+function render(){
+ app.innerHTML=(screen==='setup'?vSetup():screen==='hub'?vHub():screen==='mission'?vMission():screen==='build'?vBuild():screen==='ward'?vWard():screen==='bag'?vBag():screen==='parent'?vParent():'')+(modal||'');
+ if(screen==='build')bindGrid();
+}
+const back=(to='hub',label='Map')=>`<button class="btn dark sm" data-act="go" data-arg="${to}">${ICON.back}${label}</button>`;
+const sayBtn=(t,label='Hear it')=>`<button class="btn dark sm say" data-act="say" data-arg="${esc(t)}">${ICON.speaker}${label}</button>`;
+function talk(text,extra=''){return `<div class="talk">${botSVG()}<div class="bubble">${esc(text)}<div class="row say">${sayBtn(text,'Hear it')}${extra}</div></div></div>`}
+
+/* setup */
+const GAMENAMES=["William's World","Block Quest","Brick Kingdom","Red Rock Realm","Word Builders"];
+const HERONAMES=["Will","Captain Will","Brick Knight","Red Blaze","Shadow Builder"];
+const BOTNAMES=["Bolt","Sparky","Cog","Byte","Rusty"];
+function chips(list,cur,act){return `<div class="chips">${list.map(n=>`<button class="chip${n===cur?' on':''}" data-act="${act}" data-arg="${esc(n)}">${esc(n)}</button>`).join('')}</div>`}
+function heroOptions(full){
+ const own=(t,ids)=>ids.filter(id=>S.have[t+':'+id]);
+ const sw=(t,ids,cur,colour,showLocked)=>`<div class="swatches">${ids.map(id=>S.have[t+':'+id]||t==='skin'||t==='hair'?`<button class="sw${id==cur?' on':''}" style="background:${colour(id)}" data-act="dress" data-arg="${t}:${id}" aria-label="${esc(t+' '+id)}"></button>`:showLocked?`<span class="sw locked" aria-label="Not found yet">?</span>`:'').join('')}</div>`;
+ const h=S.hero;
+ let s=`<div class="opt"><h3>Skin</h3>${sw('skin',SKINS.map((_,i)=>i),h.skin,i=>SKINS[i])}
+ <h3>Hair</h3>${sw('hair',Object.keys(HAIRS),h.hair,k=>HAIRS[k])}
+ <h3>Shirt</h3>${sw('shirt',Object.keys(COLS),h.shirt,k=>COLS[k],full)}
+ <h3>Trousers</h3>${sw('legs',Object.keys(COLS),h.legs,k=>COLS[k],full)}`;
+ if(full){
+  s+=`<h3>Hats</h3><div class="chips">${Object.keys(HATS).map(k=>S.have['hat:'+k]?`<button class="chip${h.hat===k?' on':''}" data-act="dress" data-arg="hat:${k}">${HATS[k]}</button>`:`<span class="chip" style="opacity:.4">?</span>`).join('')}</div>`;
+  s+=`<h3>Extras</h3><div class="chips">${S.have['cape:cape']?`<button class="chip${h.cape?' on':''}" data-act="dress" data-arg="cape:${h.cape?'off':'on'}">Red hero cape</button>`:`<span class="chip" style="opacity:.4">? Keep exploring to find this!</span>`}</div>`;
+ }
+ return s+'</div>';
+}
+function vSetup(){
+ const dots=`<div class="steps">${[0,1,2,3].map(i=>`<i class="${i<=setupStep?'on':''}"></i>`).join('')}</div>`;
+ if(setupStep===0)return `<div class="setup">${dots}<h1>Welcome, builder!</h1>
+  ${talk("Hi! I'm your robot helper. Together we'll explore, fix things and build amazing stuff. First, let's make this world yours!")}
+  <div class="preview">${heroSVG(S.hero)}${botSVG('')}</div>
+  <div class="row"><button class="btn" data-act="step" data-arg="1">Let's go!</button></div></div>`;
+ if(setupStep===1)return `<div class="setup">${dots}<h1>Name your game</h1>
+  ${talk("What shall we call your game? Tap a name, or type your own.")}
+  ${chips(GAMENAMES,S.gameName,'gname')}
+  <input class="field" id="gname" maxlength="24" placeholder="Or type a name" value="${esc(S.gameName)}" autocomplete="off" autocapitalize="words">
+  <div class="row"><button class="btn dark" data-act="step" data-arg="0">${ICON.back}Back</button><button class="btn" data-act="step" data-arg="2">Next</button></div></div>`;
+ if(setupStep===2)return `<div class="setup">${dots}<h1>Make your hero</h1>
+  ${talk("Now design your hero! Pick colours, then give your hero a name.")}
+  <div class="ward"><div class="preview">${heroSVG(S.hero)}</div>${heroOptions(false)}</div>
+  <h3>Hero name</h3>${chips(HERONAMES,S.hero.name,'hname')}
+  <input class="field" id="hname" maxlength="20" placeholder="Or type a name" value="${esc(S.hero.name)}" autocomplete="off" autocapitalize="words">
+  <div class="row"><button class="btn dark" data-act="step" data-arg="1">${ICON.back}Back</button><button class="btn" data-act="step" data-arg="3">Next</button></div></div>`;
+ return `<div class="setup">${dots}<h1>Name your robot</h1>
+  ${talk("Beep boop! I need a name too. What will you call me?")}
+  <div class="preview">${heroSVG(S.hero)}${botSVG('')}</div>
+  ${chips(BOTNAMES,S.bot.name,'bname')}
+  <input class="field" id="bname" maxlength="16" placeholder="Or type a name" value="${esc(S.bot.name)}" autocomplete="off" autocapitalize="words">
+  <div class="row"><button class="btn dark" data-act="step" data-arg="2">${ICON.back}Back</button><button class="btn" data-act="finish">Start adventuring!</button></div></div>`;
+}
+const gameName=()=>S.gameName.trim()||'Word World';
+const heroName=()=>S.hero.name.trim()||'Builder';
+const botName=()=>S.bot.name.trim()||'Bolt';
+
+/* hub */
+function vHub(){
+ const first=!Object.keys(S.words).length;
+ const line=first?`Hi ${heroName()}! I'm ${botName()}. Let's start in the Whispering Forest. Someone needs our help!`:rnd([`Welcome back, ${heroName()}! Where shall we explore today?`,`Hi ${heroName()}! Ready for an adventure?`,`Great to see you, ${heroName()}! Let's go and help someone.`]);
+ const cards=AREAS.map((a,i)=>{
+  const un=unlocked(i);
+  return `<button class="card${un?'':' locked'}" data-act="${un?'area':'lockedArea'}" data-arg="${i}">${scene(a.id,null)}<div class="lbl"><b>${a.name}</b>${un?'':ICON.lock+`<small>Needs the ${TOOLS[a.tool].n.toLowerCase()}</small>`}</div></button>`;
+ }).join('');
+ return `<div class="hubtop"><h1>${esc(gameName())}</h1><button class="grown" id="grown" aria-label="Grown-ups: press and hold"><i></i><span>Grown-ups (hold)</span></button></div>
+ <div class="heroline">${heroSVG(S.hero)}${talk(line)}</div>
+ <div class="cards">${cards}
+  <button class="card" data-act="go" data-arg="build">${scene('home',null)}<div class="lbl"><b>Home Base</b><small>Build anything</small></div></button>
+  <button class="card" data-act="go" data-arg="ward"><div class="tilecard">${heroSVG(S.hero,'')}</div><div class="lbl"><b>Wardrobe</b><small>Dress your hero</small></div></button>
+  <button class="card" data-act="go" data-arg="bag"><div class="tilecard" style="padding:20px"><svg viewBox="0 0 40 40" style="height:100%"><rect x="6" y="12" width="28" height="24" rx="4" fill="#d7262d"/><rect x="6" y="12" width="28" height="7" fill="#a61b21"/><path d="M14 12 V8 a6 6 0 0 1 12 0 V12" stroke="#26262c" stroke-width="3" fill="none"/><rect x="17" y="22" width="6" height="5" fill="#f2c230"/></svg></div><div class="lbl"><b>Backpack</b><small>Your collection</small></div></button>
+ </div>`;
+}
+
+/* mission */
+function startMission(ai){
+ const a=AREAS[ai],w=pickWord(ai);
+ recent=[w,...recent].slice(0,4);
+ const tpl=rnd(TPL),npc=rnd(NPCS[a.id]);
+ const extra=ai===0?0:ai===1?1:2;
+ const letters=w.split('');
+ const pool=[];for(let k=0;k<extra;k++){let c=CONF[rnd(letters)];if(!c||pool.includes(c)||letters.includes(c))c=rnd('aeiostnrlmpd'.split('').filter(x=>!letters.includes(x)&&!pool.includes(x)));if(c)pool.push(c)}
+ M={ai,w,tpl,npc,phase:'story',filled:[],tray:shuffle([...letters,...pool]).map((l,i)=>({i,l,used:false,c:COLR[i%COLR.length]})),misses:0,helped:false,glow:-1,loot:[],msg:''};
+ st(w);go('mission');say(fill(tpl.ask));
+}
+const fill=t=>t.replace(/\{npc\}/g,M.npc);
+function vMission(){
+ const a=AREAS[M.ai],w=M.w,fixed=M.phase==='done';
+ const top=`<div class="bar">${back()}<h2>${a.name}</h2></div>`;
+ const stage=`<div class="stage${M.phase==='story'?' tall':''}">${scene(a.id,M.tpl.o,fixed,w)}</div>`;
+ if(M.phase==='story')return `<div class="mission">${top}${stage}${talk(fill(M.tpl.ask))}<div class="row center"><button class="btn" data-act="phase" data-arg="look">Let's help!</button></div></div>`;
+ if(M.phase==='look'){
+  const h=hookFor(w),tip=h?h[1]:rnd(EASYTIPS);M.tip=M.tip||tip;
+  return `<div class="mission">${top}<p class="tip">Here's the word. Take a good look!</p>
+  <div class="wordrow" aria-label="${esc(w)}">${markWord(w)}</div>
+  ${talk(M.tip,sayBtn(w,'Say the word'))}
+  <div class="row center"><button class="btn" data-act="phase" data-arg="build">I'm ready. Hide it!</button></div></div>`;
+ }
+ if(M.phase==='build'){
+  const slots=w.split('').map((l,k)=>k<M.filled.length?`<div class="slot"><span class="brick pop" style="--c:${M.filled[k].c}">${esc(M.filled[k].l)}</span></div>`:`<div class="slot${k===M.filled.length?' next':''}"></div>`).join('');
+  const tray=M.tray.map(b=>`<button class="brick${b.used?' used':''}${b.i===M.glow?' glow':''}" style="--c:${b.c}" data-act="pick" data-arg="${b.i}" id="b${b.i}" aria-label="Letter ${esc(b.l)}">${esc(b.l)}</button>`).join('');
+  return `<div class="mission">${top}${stage}
+  <div class="row center">${sayBtn(w,'Hear the word')}<button class="btn dark sm" data-act="peek">${ICON.eye}Peek</button></div>
+  <div class="wordrow">${slots}</div>
+  <p class="tip mute" id="msg">${esc(M.msg||'Tap the bricks to build the word.')}</p>
+  <div class="tray">${tray}</div></div>`;
+ }
+ const wrap=!wrapShown&&sessionSecs>=S.settings.mins*60;
+ if(wrap)wrapShown=true;
+ const loot=M.loot.map(l=>`<div class="lootitem">${lootIcon(l)}<span>${esc(lootName(l))}${l.t==='tool'?`<br><small class="mute">Opens the ${TOOLS[l.id].for}!</small>`:''}</span></div>`).join('');
+ const msg=wrap?`Brilliant adventuring today, ${heroName()}! Shall we go home and build something with all your new stuff?`:`${M.yay} You built ${w}! ${fill(M.tpl.done)}`;
+ return `<div class="mission">${top}${stage}
+  <div class="wordrow small">${w.split('').map((l,k)=>`<span class="brick pop" style="--c:${COLR[k%COLR.length]}">${esc(l)}</span>`).join('')}</div>
+  ${talk(msg)}
+  ${loot?`<div class="loot">${loot}</div>`:''}
+  <div class="row center">${wrap?`<button class="btn" data-act="go" data-arg="build">Build at Home Base</button><button class="btn dark" data-act="area" data-arg="${M.ai}">One more adventure</button>`:`<button class="btn" data-act="area" data-arg="${M.ai}">Next adventure</button><button class="btn dark" data-act="go" data-arg="build">Go home and build</button>`}</div></div>`;
+}
+function pick(i){
+ const b=M.tray.find(x=>x.i===i);if(!b||b.used)return;
+ const need=M.w[M.filled.length];
+ if(b.l===need){
+  sfx.snap();b.used=true;M.filled.push(b);M.misses=0;M.glow=-1;M.msg='';
+  if(M.filled.length===M.w.length)return finish();
+  render();
+ }else{
+  sfx.soft();M.misses++;M.helped=true;
+  if(M.misses>=2){const g=M.tray.find(x=>!x.used&&x.l===need);M.glow=g?g.i:-1;M.msg="Psst! Try the glowing brick.";}
+  else{M.msg=rnd(OOPS);say((M.msg.endsWith(':')?M.msg+' ':'')+M.w)}
+  render();
+  const el=document.getElementById('b'+i);if(el){el.classList.remove('wob');void el.offsetWidth;el.classList.add('wob')}
+ }
+}
+function finish(){
+ const s=st(M.w);s.seen++;s.last=Date.now();if(M.helped)s.helped++;else s.clean++;
+ M.loot=[];
+ if(S.lootIdx<LOOT.length){const l=LOOT[S.lootIdx++];S.have[l.t+':'+l.id]=1;M.loot.push(l)}
+ for(let i=1;i<AREAS.length;i++){const t=AREAS[i].tool;if(!S.have['tool:'+t]&&builtIn(i-1)>=Math.min(UNLOCK_AT,AREAS[i-1].words.length)){S.have['tool:'+t]=1;M.loot.push({t:'tool',id:t});break}}
+ M.yay=rnd(YAY);M.phase='done';save();render();
+ sfx.win();setTimeout(()=>M.loot.length&&sfx.loot(),600);confetti();
+ say(`${M.yay} You built ${M.w}! ${spell(M.w)}.`);
+}
+function confetti(){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const d=document.createElement('div');d.className='confetti';
+ d.innerHTML=Array.from({length:36},()=>`<i style="left:${Math.random()*100}%;background:${rnd(['#e0262d','#ffc83d','#fff','#26262c','#2f6fd6'])};animation-delay:${Math.random()*.6}s"></i>`).join('');
+ document.body.appendChild(d);setTimeout(()=>d.remove(),3200);
+}
+
+/* build */
+function vBuild(){
+ const owned=Object.keys(BLOCKS).filter(id=>S.have['block:'+id]);
+ if(!owned.includes(buildTool)&&buildTool!=='erase')buildTool=owned[0];
+ return `<div class="build"><div class="bar">${back()}<h2>Home Base</h2><button class="btn dark sm" data-act="clearAsk">Start fresh</button></div>
+ <div class="gridwrap"><div class="grid" id="grid">${S.world.map((b,i)=>`<div data-i="${i}" style="${b?blockStyle(b):''}"></div>`).join('')}</div></div>
+ <div class="palette">${owned.map(id=>`<button class="pal${buildTool===id?' on':''}" data-act="tool" data-arg="${id}" aria-label="${BLOCKS[id].n}">${blockIcon(id)}</button>`).join('')}
+ <button class="pal${buildTool==='erase'?' on':''}" data-act="tool" data-arg="erase" aria-label="Rubber"><svg viewBox="0 0 24 24"><path d="M4 16l9-9 6 6-6 6H8z" fill="#f4a3b0"/><path d="M8 19h12" stroke="#bdb9b4" stroke-width="2"/></svg></button></div>
+ <p class="tip mute">Pick a block, then tap or drag to build. Find more blocks on adventures!</p></div>`;
+}
+function bindGrid(){
+ const g=document.getElementById('grid');if(!g)return;let down=false,lastI=-1;
+ const paint=el=>{if(!el||el.dataset.i==null)return;const i=+el.dataset.i;if(i===lastI)return;lastI=i;
+  const v=buildTool==='erase'?'':buildTool;if(S.world[i]===v)return;S.world[i]=v;el.setAttribute('style',v?blockStyle(v):'');sfx.tap()};
+ g.addEventListener('pointerdown',e=>{down=true;lastI=-1;try{g.setPointerCapture(e.pointerId)}catch(x){}paint(e.target.closest('[data-i]'));e.preventDefault()});
+ g.addEventListener('pointermove',e=>{if(!down)return;paint(document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-i]'))});
+ const up=()=>{if(down){down=false;save()}};
+ g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+}
+
+/* wardrobe & bag */
+function vWard(){
+ return `<div class="bar">${back()}<h2>Wardrobe</h2></div>
+ <div class="ward"><div class="setup" style="padding:0"><div class="preview">${heroSVG(S.hero)}</div><p class="tip">${esc(heroName())}</p></div>${heroOptions(true)}</div>`;
+}
+function vBag(){
+ const tools=Object.keys(TOOLS).filter(t=>S.have['tool:'+t]);
+ const blocks=Object.keys(BLOCKS).filter(id=>S.have['block:'+id]);
+ return `<div class="bar">${back()}<h2>Backpack</h2></div>
+ <h3 style="margin:6px 0 12px">Tools</h3>
+ <div class="bag">${tools.length?tools.map(t=>`<div><div class="ic">${ICON[t]}</div>${TOOLS[t].n}</div>`).join(''):`<div class="mute" style="grid-column:1/-1;text-align:left">Keep exploring the forest. ${esc(botName())} thinks there's a lantern somewhere!</div>`}</div>
+ <h3 style="margin:20px 0 12px">Blocks</h3>
+ <div class="bag">${blocks.map(id=>`<div><div class="ic">${blockIcon(id)}</div>${BLOCKS[id].n}</div>`).join('')}</div>`;
+}
+
+/* parent */
+function vParent(){
+ const seen=Object.entries(S.words).filter(([,s])=>s.seen>0);
+ const comfy=seen.filter(([,s])=>s.clean>=2).map(([w])=>w);
+ const prac=seen.filter(([,s])=>s.clean<2).sort((a,b)=>b[1].helped-a[1].helped);
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push([d.toLocaleDateString('en-GB',{weekday:'short'}),Math.round((S.days[dayKey(d)]||0)/60)])}
+ const max=Math.max(S.settings.mins,...days.map(d=>d[1]));
+ return `<div class="bar">${back('hub','Back to game')}<h2>Grown-ups</h2></div>
+ <div class="par">
+ <div class="panel"><h3>This week</h3><p><span class="big">${seen.length}</span> words met so far · <b>${comfy.length}</b> comfy</p>
+  <div class="days">${days.map(([l,m])=>`<div><small>${m}m</small><b style="height:${Math.round(m/max*85)}%"></b>${l}</div>`).join('')}</div>
+  <p class="mute" style="font-size:15px">Minutes played each day. The game suggests a break after ${S.settings.mins} minutes but never stops him.</p></div>
+ <div class="panel"><h3>Comfy words</h3><p class="mute" style="font-size:15px">Built from memory without any help at least twice.</p>
+  <div class="wchips comfy">${comfy.map(w=>`<span>${esc(w)}</span>`).join('')||'<p class="mute">None yet. They\'ll appear here as he plays.</p>'}</div></div>
+ <div class="panel"><h3>Still practising</h3><p class="mute" style="font-size:15px">Words that needed a hint or a peek. These quietly come back in later missions.</p>
+  <div class="wchips prac">${prac.map(([w,s])=>`<span>${esc(w)}<em>${s.helped?s.helped+' hint'+(s.helped>1?'s':''):'new'}</em></span>`).join('')||'<p class="mute">Nothing yet.</p>'}</div></div>
+ <div class="panel"><h3>Add your own words</h3><p class="mute" style="font-size:15px">One per line, letters only. Add a memory trick after an equals sign, e.g. <b>said = Sally Ann Is Dancing</b>. Your words pop up often until they're comfy.</p>
+  <textarea class="field" id="addw" placeholder="talk = the L is sleeping"></textarea>
+  <div class="row"><button class="btn sm" data-act="addWords">Add words</button><span class="mute" id="addmsg"></span></div>
+  <div class="wchips">${S.custom.map(c=>`<span>${esc(c.w)}<button class="chip" style="min-height:32px;padding:2px 10px;margin-left:8px;font-size:14px" data-act="delWord" data-arg="${esc(c.w)}" aria-label="Remove ${esc(c.w)}">Remove</button></span>`).join('')}</div></div>
+ <div class="panel"><h3>Settings</h3>
+  <label>Suggested daily time<br><select class="field" id="mins">${[5,10,15,20].map(m=>`<option value="${m}"${m==S.settings.mins?' selected':''}>${m} minutes</option>`).join('')}</select></label>
+  <label>Voice speed<br><input type="range" id="rate" min="0.7" max="1.2" step="0.05" value="${S.settings.rate}" style="width:100%;max-width:520px;height:44px"></label>
+  <label class="row"><input type="checkbox" id="voice" ${S.settings.voice?'checked':''} style="width:28px;height:28px"> Read everything out loud</label>
+  <div class="row"><button class="btn dark sm" data-act="say" data-arg="This is how the voice sounds. Talk. T, A, L, K.">${ICON.speaker}Test the voice</button></div></div>
+ <div class="panel"><h3>Start over</h3><p class="mute" style="font-size:15px">Wipes his hero, words, blocks and builds. Can't be undone.</p><div class="row"><button class="btn dark sm" data-act="resetAsk">Reset everything</button></div></div>
+ </div>`;
+}
+function ask(text,yes,act){modal=`<div class="modal"><div class="panel"><p style="font-size:20px">${esc(text)}</p><div class="row"><button class="btn" data-act="${act}">${esc(yes)}</button><button class="btn dark" data-act="closeModal">Cancel</button></div></div></div>`;render()}
+
+/* ---------- events ---------- */
+const ACT={
+ go:a=>{if(a==='hub'){pendingRemote&&setTimeout(adoptRemote)}go(a)},
+ say:a=>say(a),
+ step:a=>{setupStep=+a;render();say(document.querySelector('.bubble')?.firstChild?.textContent||'')},
+ gname:a=>{S.gameName=a;save();render()},
+ hname:a=>{S.hero.name=a;save();render()},
+ bname:a=>{S.bot.name=a;save();render();say(`Beep! I love it. I'm ${a}!`)},
+ dress:a=>{const [t,v]=a.split(':');if(t==='skin')S.hero.skin=+v;else if(t==='cape')S.hero.cape=v==='on';else S.hero[t]=v;sfx.tap();save();render()},
+ finish:()=>{S.setup=true;save();go('hub');say(document.querySelector('.bubble')?.firstChild?.textContent||'')},
+ area:a=>startMission(+a),
+ lockedArea:a=>{const t=TOOLS[AREAS[+a].tool];say(`This place is locked. We need the ${t.n.toLowerCase()}! Keep exploring and we'll find it.`)},
+ phase:a=>{M.phase=a;render();if(a==='look'){const h=hookFor(M.w);say(`This word is ${M.w}. ${spell(M.w)}. ${M.tip||''}`)}else if(a==='build')say(`Now you build it. ${M.w}.`)},
+ pick:a=>pick(+a),
+ peek:()=>{M.helped=true;const d=document.createElement('div');d.className='peek';d.innerHTML=`<div class="wordrow">${markWord(M.w)}</div>`;document.body.appendChild(d);say(M.w);setTimeout(()=>d.remove(),2200);d.onclick=()=>d.remove()},
+ tool:a=>{buildTool=a;sfx.tap();render()},
+ clearAsk:()=>ask('Clear your whole build and start fresh?','Yes, start fresh','clear'),
+ clear:()=>{modal=null;S.world=fresh().world;save();render()},
+ closeModal:()=>{modal=null;render()},
+ resetAsk:()=>ask('Reset everything? This wipes all progress and can\'t be undone.','Yes, reset','reset'),
+ reset:()=>{modal=null;S=fresh();save();setupStep=0;go('setup')},
+ addWords:()=>{
+  const lines=(document.getElementById('addw').value||'').split('\n').map(x=>x.trim()).filter(Boolean);let added=0,skipped=0;
+  for(const ln of lines){const [w0,...rest]=ln.split('=');const w=w0.trim().toLowerCase();if(!/^[a-z]{2,12}$/.test(w)||S.custom.some(c=>c.w===w)){skipped++;continue}S.custom.push({w,hook:rest.join('=').trim().slice(0,140)});added++}
+  save();render();const m=document.getElementById('addmsg');if(m)m.textContent=`Added ${added}${skipped?`, skipped ${skipped} (letters only, 2 to 12 long, no repeats)`:''}.`;
+ },
+ delWord:a=>{S.custom=S.custom.filter(c=>c.w!==a);save();render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f)f(b.dataset.arg,b,e)});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='gname')S.gameName=t.value;
+ else if(t.id==='hname')S.hero.name=t.value;
+ else if(t.id==='bname')S.bot.name=t.value;
+ else if(t.id==='rate')S.settings.rate=+t.value;
+ else return;
+ document.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));save();
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='mins'){S.settings.mins=+t.value;save()}else if(t.id==='voice'){S.settings.voice=t.checked;save()}});
+/* grown-ups hold */
+let holdT=0;
+document.addEventListener('pointerdown',e=>{const g=e.target.closest('#grown');if(!g)return;e.preventDefault();const bar=g.querySelector('i');bar.style.transition='transform 2.5s linear';bar.style.transform='scaleX(1)';holdT=setTimeout(()=>{holdT=0;go('parent')},2500)});
+const cancelHold=()=>{if(!holdT)return;clearTimeout(holdT);holdT=0;const b=document.querySelector('#grown i');if(b){b.style.transition='none';b.style.transform='scaleX(0)'}};
+for(const ev of['pointerup','pointercancel','pointerleave'])document.addEventListener(ev,cancelHold);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#grown,.grid'))e.preventDefault()});
+
+screen=S.setup?'hub':'setup';
+render();
+}
+</script>
+</body>
+</html>
