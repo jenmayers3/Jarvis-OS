@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Zombie Planet Builders</title>
+<meta name="claude:search" content="A blocky 3D space adventure game for tablets. You play a hero on an alien planet who zaps giant zombies, collects crystals, builds walls and a base, and earns special powers and UFO parts wave by wave. Touch joystick and buttons for iPad, keyboard on computers. A kid-designed action building game in the spirit of block-building survival games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120c33;--ink:#fff;--green:#7bd93b;--orange:#ff8a1f;--cyan:#37e0ff;--pink:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+h1,h2,button{font-family:Bungee,Impact,sans-serif;font-weight:400}
+.hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none;font-weight:800}
+.pill{background:#0b0826cc;border-radius:999px;padding:6px 14px;display:flex;gap:6px;align-items:center;white-space:nowrap}
+#hearts{color:var(--pink);letter-spacing:2px;font-size:20px;line-height:1}
+.gem{width:13px;height:13px;background:var(--cyan);transform:rotate(45deg);display:inline-block;margin-right:4px}
+.part{width:14px;height:14px;border-radius:50%;border:2px solid #fff6;display:inline-block}
+.part.on{background:var(--orange);border-color:var(--orange)}
+#powers{color:var(--green)}
+#bossbar{position:fixed;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(360px,70vw);display:none;pointer-events:none;text-align:center;font:14px Bungee,sans-serif}
+#bossbar div{height:12px;background:#0008;border-radius:8px;overflow:hidden;margin-top:4px}
+#bossbar i{display:block;height:100%;background:#b35cff;width:100%}
+#toast{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);font:clamp(20px,4vw,34px)/1.15 Bungee,sans-serif;text-align:center;color:#fff;text-shadow:0 3px 0 #000a;pointer-events:none;opacity:0;transition:opacity .3s;width:min(90vw,700px)}
+#toast.on{opacity:1}
+#ouch{position:fixed;inset:0;background:radial-gradient(transparent 40%,#ff2040aa);opacity:0;pointer-events:none;transition:opacity .25s}
+.ctl{display:none}
+body.playing .ctl{display:block}
+body.playing .hud{display:flex}
+body:not(.playing) .ctl{display:none!important}
+#joy{position:fixed;left:calc(28px + env(safe-area-inset-left));bottom:calc(28px + env(safe-area-inset-bottom));width:160px;height:160px;border-radius:50%;background:#ffffff1a;border:3px solid #ffffff55;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:#ffffffcc;box-shadow:0 4px 0 #0005}
+.act{position:fixed;border:0;border-radius:50%;color:#fff;font-size:14px;touch-action:none;box-shadow:0 6px 0 #0006;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;padding:0}
+.act:active,.act.down{transform:translateY(4px);box-shadow:0 2px 0 #0006}
+#bFire{right:calc(28px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:118px;height:118px;background:var(--pink);font-size:18px}
+#bBuild{right:calc(160px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:82px;height:82px;background:var(--orange);color:#2a1200}
+#bJump{right:calc(44px + env(safe-area-inset-right));bottom:calc(172px + env(safe-area-inset-bottom));width:82px;height:82px;background:#3d7bff}
+#bShield{right:calc(160px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));width:72px;height:72px;background:#13a8c9;font-size:12px}
+#bShield[hidden]{display:none}
+#bShield.wait{opacity:.45}
+.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at center,#120c3399,#120c33ee 75%)}
+.overlay.on{display:flex}
+.card{max-width:640px;text-align:center}
+.overlay h1{font-size:clamp(38px,8vw,72px);line-height:1.02;margin:0 0 12px;color:var(--green);text-shadow:0 5px 0 #2d6a12,0 10px 24px #000a}
+.overlay h2{font-size:clamp(28px,5.5vw,46px);line-height:1.05;margin:0 0 12px;color:var(--green);text-shadow:0 4px 0 #2d6a12}
+.overlay p{margin:0 auto 14px;max-width:34em}
+.reward{background:#0b0826cc;border:3px solid var(--orange);border-radius:18px;padding:14px 18px;margin:8px auto 18px;max-width:30em}
+.reward b{font:22px Bungee,sans-serif;color:var(--orange);display:block}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:18px 0}
+.btn{font-size:22px;padding:16px 30px;min-height:56px;border:0;border-radius:18px;background:var(--orange);color:#2a1200;box-shadow:0 6px 0 #a34f00;cursor:pointer}
+.btn.alt{background:#fff;color:var(--bg);box-shadow:0 6px 0 #8a86b8}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #a34f00}
+.btn:focus-visible,.act:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.small{font-size:14px;opacity:.8}
+@media(max-width:600px){#joy{width:130px;height:130px}#bFire{width:96px;height:96px}#bBuild{right:calc(134px + env(safe-area-inset-right))}#bShield{right:calc(134px + env(safe-area-inset-right))}}
+@media(prefers-reduced-motion:reduce){#toast,#ouch{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="hud ctl">
+  <span class="pill" id="hearts">♥♥♥♥♥</span>
+  <span class="pill"><span class="gem"></span><span id="gems">0</span></span>
+  <span class="pill" id="waveTxt">Wave 1 of 5</span>
+  <span class="pill">UFO <span id="parts"></span></span>
+  <span class="pill" id="powers" hidden></span>
+</div>
+<div id="bossbar">Zombie King<div><i id="bossHp"></i></div></div>
+<div id="toast"></div>
+<div id="ouch"></div>
+
+<div id="joy" class="ctl"><div id="knob"></div></div>
+<button class="act ctl" id="bFire">Blast</button>
+<button class="act ctl" id="bBuild">Build</button>
+<button class="act ctl" id="bJump">Jump</button>
+<button class="act ctl" id="bShield" hidden>Shield</button>
+
+<div class="overlay on" id="title">
+  <div class="card">
+    <h1>Zombie Planet Builders</h1>
+    <p>You're the hero, and you've landed on a planet full of giant zombies. Zap them, collect crystals, build your base, and find all 5 parts of your UFO.</p>
+    <div class="btns">
+      <button class="btn" id="bPlay">Play</button>
+      <button class="btn alt" id="bNew" hidden>New game</button>
+    </div>
+    <p class="small">iPad: left stick to move, big pink button to blast. Keyboard: WASD to move, F to blast, B to build, Space to jump, E for shield.</p>
+    <p class="small">Game idea by our 8-year-old game designer.</p>
+  </div>
+</div>
+
+<div class="overlay" id="between">
+  <div class="card">
+    <h2 id="bTitle">Wave cleared!</h2>
+    <div class="reward"><b id="rName"></b><span id="rDesc"></span></div>
+    <p id="rPart"></p>
+    <div class="btns"><button class="btn" id="bNext">Next wave</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="dead">
+  <div class="card">
+    <h2>The zombies got you!</h2>
+    <p>Don't worry, heroes always get back up. You keep all your crystals and powers.</p>
+    <div class="btns"><button class="btn" id="bRetry">Try again</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="win">
+  <div class="card">
+    <h1>You built your UFO!</h1>
+    <p>The Zombie King is beaten and this planet is saved. Next time: water planets, evil and helpful sea creatures, and the super alien monster.</p>
+    <div class="btns"><button class="btn" id="bAgain">Play again</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EDGE = 29;
+
+/* ---------- scene ---------- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x120c33);
+scene.fog = new THREE.Fog(0x120c33, 38, 95);
+const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+const ren = new THREE.WebGLRenderer({ antialias: true });
+ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+$('stage').appendChild(ren.domElement);
+function fit() {
+  const w = innerWidth, h = innerHeight;
+  ren.setSize(w, h);
+  cam.aspect = w / h;
+  cam.fov = w < h ? 64 : 50;
+  cam.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+fit();
+
+scene.add(new THREE.HemisphereLight(0xd6e4ff, 0x40305f, 0.7));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.position.set(12, 25, 10);
+sun.intensity = 0.6;
+scene.add(sun);
+
+// stars
+{
+  const n = 1000, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3(rnd(-1, 1), Math.abs(rnd(-1, 1)) + 0.03, rnd(-1, 1)).normalize().multiplyScalar(200);
+    p[i * 3] = v.x; p[i * 3 + 1] = v.y; p[i * 3 + 2] = v.z;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, fog: false })));
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(18, 28, 18), new THREE.MeshBasicMaterial({ color: 0xff8a5c, fog: false }));
+  planet.position.set(-70, 48, -130);
+  scene.add(planet);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(24, 31, 48), new THREE.MeshBasicMaterial({ color: 0xffd27a, side: THREE.DoubleSide, fog: false }));
+  ring.position.copy(planet.position);
+  ring.rotation.set(1.25, 0.3, 0);
+  scene.add(ring);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(6, 20, 14), new THREE.MeshBasicMaterial({ color: 0x37e0ff, fog: false }));
+  moon.position.set(85, 62, -110);
+  scene.add(moon);
+}
+
+// helpers
+const geo = new THREE.BoxGeometry(1, 1, 1);
+const mats = {};
+const mat = c => mats[c] || (mats[c] = new THREE.MeshLambertMaterial({ color: c }));
+function box(w, h, d, c, x, y, z, p) {
+  const m = new THREE.Mesh(geo, typeof c === 'number' ? mat(c) : c);
+  m.scale.set(w, h, d);
+  m.position.set(x, y, z);
+  p.add(m);
+  return m;
+}
+function limb(w, h, d, c, x, y, z, p) {
+  const g = new THREE.Group();
+  g.position.set(x, y, z);
+  box(w, h, d, c, 0, -h / 2, 0, g);
+  p.add(g);
+  return g;
+}
+
+// ground: blocky tiles
+{
+  const n = 60 * 60;
+  const gm = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial(), n);
+  const M = new THREE.Matrix4(), C = new THREE.Color();
+  const greens = [0x3f9a5a, 0x3a8f53, 0x46a562, 0x358a4e, 0x429c5d, 0x3c9456];
+  let k = 0;
+  for (let i = 0; i < 60; i++) for (let j = 0; j < 60; j++) {
+    M.makeTranslation(i - 29.5, -0.5, j - 29.5);
+    gm.setMatrixAt(k, M);
+    const edge = i === 0 || j === 0 || i === 59 || j === 59;
+    gm.setColorAt(k, C.setHex(edge ? 0x6b5a8e : greens[(Math.random() * greens.length) | 0]));
+    k++;
+  }
+  gm.instanceColor.needsUpdate = true;
+  scene.add(gm);
+  // cliff under the planet edge
+  box(60, 6, 60, 0x4a3b6e, 0, -4, 0, scene);
+}
+
+/* ---------- solids (rocks, trees, built blocks) ---------- */
+const solids = [];
+const cell = v => Math.floor(v) + 0.5;
+const solidAt = (x, z) => solids.find(s => Math.abs(s.x - x) < 0.1 && Math.abs(s.z - z) < 0.1);
+for (let i = 0; i < 40; i++) {
+  const x = cell(rnd(-27, 27)), z = cell(rnd(-27, 27));
+  if (Math.hypot(x, z) < 7 || solidAt(x, z)) continue;
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  if (i % 3) {
+    const h = rnd(0.7, 1.6);
+    box(1, h, 1, i % 2 ? 0x8b86a8 : 0x9d97bd, 0, h / 2, 0, g);
+  } else {
+    box(0.4, 2, 0.4, 0x7b3fa0, 0, 1, 0, g);
+    box(1.6, 1.2, 1.6, i % 2 ? 0xff6fb5 : 0xffb347, 0, 2.5, 0, g);
+  }
+  scene.add(g);
+  solids.push({ x, z, hp: Infinity, mesh: g });
+}
+function pushOut(o, r) {
+  let hit = null;
+  for (const s of solids) {
+    const cx = clamp(o.x, s.x - 0.5, s.x + 0.5), cz = clamp(o.z, s.z - 0.5, s.z + 0.5);
+    const dx = o.x - cx, dz = o.z - cz, d2 = dx * dx + dz * dz;
+    if (d2 < r * r) {
+      if (d2 > 1e-6) {
+        const d = Math.sqrt(d2), k = (r - d) / d;
+        o.x += dx * k; o.z += dz * k;
+      } else {
+        const ax = o.x - s.x, az = o.z - s.z;
+        if (Math.abs(ax) > Math.abs(az)) o.x = s.x + Math.sign(ax || 1) * (0.5 + r);
+        else o.z = s.z + Math.sign(az || 1) * (0.5 + r);
+      }
+      hit = s;
+    }
+  }
+  o.x = clamp(o.x, -EDGE + r, EDGE - r);
+  o.z = clamp(o.z, -EDGE + r, EDGE - r);
+  return hit;
+}
+function removeSolid(s) {
+  scene.remove(s.mesh);
+  solids.splice(solids.indexOf(s), 1);
+}
+
+/* ---------- hero ---------- */
+const hero = { g: new THREE.Group(), x: 0, z: 0, y: 0, vy: 0, fx: 0, fz: 1, hurt: 0, shieldT: 0, shieldCd: 0, fireCd: 0, aim: 0 };
+{
+  const g = hero.g, suit = 0x2f7cf6, dark = 0x1b3f8a;
+  hero.legL = limb(0.34, 0.7, 0.34, dark, -0.2, 0.7, 0, g);
+  hero.legR = limb(0.34, 0.7, 0.34, dark, 0.2, 0.7, 0, g);
+  box(0.9, 0.9, 0.55, suit, 0, 1.15, 0, g);
+  box(0.92, 0.14, 0.57, 0xffd23f, 0, 0.78, 0, g);
+  box(0.6, 0.75, 0.32, 0xff8a1f, 0, 1.2, -0.42, g);
+  box(0.76, 0.72, 0.72, 0xf2f2f2, 0, 1.96, 0, g);
+  box(0.56, 0.36, 0.06, 0x37e0ff, 0, 1.98, 0.37, g);
+  box(0.1, 0.3, 0.1, 0xff4d6d, 0.2, 2.45, 0, g);
+  hero.armL = limb(0.26, 0.75, 0.26, suit, -0.58, 1.55, 0, g);
+  hero.armR = limb(0.26, 0.75, 0.26, suit, 0.58, 1.55, 0, g);
+  box(0.2, 0.2, 0.62, 0x2a2a35, 0, -0.68, 0.22, hero.armR);
+  hero.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.5, 22, 16), new THREE.MeshBasicMaterial({ color: 0x37e0ff, transparent: true, opacity: 0.28, depthWrite: false }));
+  hero.bubble.position.y = 1.2;
+  hero.bubble.visible = false;
+  g.add(hero.bubble);
+  scene.add(g);
+}
+
+/* ---------- UFO ---------- */
+const ufo = new THREE.Group();
+{
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 3.3, 0.7, 28), new THREE.MeshLambertMaterial({ color: 0xb8c0d8 }));
+  ufo.add(disc);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x37e0ff, transparent: true, opacity: 0.8 }));
+  dome.position.y = 0.3;
+  ufo.add(dome);
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    box(0.3, 0.25, 0.3, i % 2 ? 0xff8a1f : 0x7bd93b, Math.cos(a) * 2.9, -0.15, Math.sin(a) * 2.9, ufo);
+  }
+  ufo.beam = new THREE.Mesh(new THREE.ConeGeometry(2.4, 8, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide }));
+  ufo.beam.position.y = -4.3;
+  ufo.add(ufo.beam);
+  ufo.visible = false;
+  scene.add(ufo);
+}
+
+/* ---------- zombies, blasts, crystals ---------- */
+const zombies = [], blasts = [], gemsOnGround = [];
+const iceMat = new THREE.MeshLambertMaterial({ color: 0xbff6ff, transparent: true, opacity: 0.45 });
+function makeZombie(boss) {
+  const s = boss ? 2.7 : 1.5;
+  const g = new THREE.Group(), inner = new THREE.Group();
+  inner.scale.setScalar(s);
+  g.add(inner);
+  const skin = boss ? 0xa25be0 : 0x79c43c;
+  const z = { g, inner, s, boss, r: boss ? 1.3 : 0.7, flash: 0, frozen: 0 };
+  z.legL = limb(0.32, 0.7, 0.32, 0x3b3f8f, -0.18, 0.7, 0, inner);
+  z.legR = limb(0.32, 0.7, 0.32, 0x3b3f8f, 0.18, 0.7, 0, inner);
+  box(0.8, 0.8, 0.5, boss ? 0x2b1d4a : 0x8a5a2b, 0, 1.1, 0, inner);
+  box(0.7, 0.7, 0.7, skin, 0, 1.85, 0, inner);
+  box(0.15, 0.12, 0.05, 0xff2030, -0.16, 1.92, 0.36, inner);
+  box(0.15, 0.12, 0.05, 0xff2030, 0.16, 1.92, 0.36, inner);
+  box(0.32, 0.07, 0.05, 0x1a1a1a, 0, 1.68, 0.36, inner);
+  box(0.24, 0.24, 0.8, skin, -0.52, 1.35, 0.35, inner);
+  box(0.24, 0.24, 0.8, skin, 0.52, 1.35, 0.35, inner);
+  if (boss) {
+    box(0.8, 0.2, 0.8, 0xffd23f, 0, 2.3, 0, inner);
+    for (const x of [-0.3, 0, 0.3]) box(0.15, 0.25, 0.15, 0xffd23f, x, 2.5, 0.3, inner);
+  }
+  z.ice = box(1.1, 2.5, 1.1, iceMat, 0, 1.2, 0, inner);
+  z.ice.visible = false;
+  z.maxHp = z.hp = boss ? 30 : 2 + Math.ceil(wave / 2);
+  z.speed = boss ? 1.5 : rnd(1.4, 1.9) + wave * 0.15;
+  let x, zz, tries = 0;
+  do {
+    const a = rnd(0, Math.PI * 2);
+    x = clamp(Math.cos(a) * 27, -27, 27); zz = clamp(Math.sin(a) * 27, -27, 27);
+  } while (Math.hypot(x - hero.x, zz - hero.z) < 12 && ++tries < 20);
+  z.x = x; z.z = zz;
+  g.position.set(x, 0, zz);
+  scene.add(g);
+  zombies.push(z);
+  return z;
+}
+const gemGeo = new THREE.OctahedronGeometry(0.35);
+const gemMat = new THREE.MeshLambertMaterial({ color: 0x37e0ff, emissive: 0x0a5f7a });
+function dropGem(x, z) {
+  const m = new THREE.Mesh(gemGeo, gemMat);
+  const g = { m, x: clamp(x + rnd(-0.6, 0.6), -28, 28), z: clamp(z + rnd(-0.6, 0.6), -28, 28), t: rnd(0, 6) };
+  m.position.set(g.x, 0.6, g.z);
+  scene.add(m);
+  gemsOnGround.push(g);
+}
+const blastGeo = new THREE.SphereGeometry(0.2, 10, 8);
+const blastMat = new THREE.MeshBasicMaterial({ color: 0xfff27a });
+const freezeMat = new THREE.MeshBasicMaterial({ color: 0x9ff3ff });
+
+/* ---------- sound ---------- */
+let ac = null;
+function sfx(f, d = 0.1, type = 'square', v = 0.05, to = 0) {
+  if (!ac) return;
+  try {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(v, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + d);
+  } catch (e) {}
+}
+
+/* ---------- game state ---------- */
+const REWARDS = [
+  { id: 'freeze', name: 'Freeze ray', desc: 'Your blasts now freeze zombies, so they slow right down.' },
+  { id: 'speed', name: 'Speed boots', desc: 'You can run much faster now.' },
+  { id: 'shield', name: 'Force-field shield', desc: 'Tap Shield and nothing can hurt you for 4 seconds.' },
+  { id: 'double', name: 'Double blaster', desc: 'You fire two blasts at once.' },
+  { id: 'ufo', name: 'Your UFO', desc: 'All 5 UFO parts found!' }
+];
+let state = 'title', wave = 1, hp = 5, gems = 3, parts = 0, powers = new Set();
+let spawnLeft = 0, spawnT = 0, bossOut = true, winT = 0, firing = false;
+
+function saveData() { return { wave, gems, parts, powers: [...powers] }; }
+function save() { try { localStorage.setItem('zpb-save', JSON.stringify(saveData())); } catch (e) {} }
+window.claude?.hot?.snapshot?.(() => saveData());
+
+let toastTimer;
+function toast(t, ms = 2200) {
+  const el = $('toast');
+  el.textContent = t;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), ms);
+}
+function hud() {
+  $('hearts').textContent = '♥'.repeat(Math.max(hp, 0)) + '♡'.repeat(5 - Math.max(hp, 0));
+  $('gems').textContent = gems;
+  $('waveTxt').textContent = 'Wave ' + Math.min(wave, 5) + ' of 5';
+  $('parts').innerHTML = [0, 1, 2, 3, 4].map(i => `<span class="part${i < parts ? ' on' : ''}"></span>`).join('');
+  const names = REWARDS.filter(r => powers.has(r.id) && r.id !== 'ufo').map(r => r.name);
+  $('powers').hidden = !names.length;
+  $('powers').textContent = names.join(' · ');
+  $('bShield').hidden = !powers.has('shield');
+}
+function show(id) {
+  for (const o of ['title', 'between', 'dead', 'win']) $(o).classList.toggle('on', o === id);
+  document.body.classList.toggle('playing', !id);
+}
+function clearWorld() {
+  zombies.forEach(z => scene.remove(z.g)); zombies.length = 0;
+  blasts.forEach(b => scene.remove(b.m)); blasts.length = 0;
+  $('bossbar').style.display = 'none';
+}
+function startWave() {
+  clearWorld();
+  hp = 5; hero.hurt = 0; hero.shieldT = 0; hero.shieldCd = 0;
+  hero.g.visible = true; hero.g.scale.setScalar(1); hero.y = 0; ufo.visible = false;
+  spawnLeft = 2 + wave * 2; spawnT = 1.2; bossOut = wave < 5;
+  state = 'play';
+  show(null);
+  toast(wave === 5 ? 'Wave 5: the Zombie King is coming!' : `Wave ${wave}: here come the giant zombies!`);
+  hud(); save();
+}
+function newGame() {
+  wave = 1; gems = 3; parts = 0; powers = new Set();
+  for (const s of solids.filter(s => s.built)) removeSolid(s);
+  gemsOnGround.forEach(g => scene.remove(g.m)); gemsOnGround.length = 0;
+  for (let i = 0; i < 6; i++) { const a = i * 1.05; dropGem(Math.cos(a) * 5, Math.sin(a) * 5); }
+  hero.x = 0; hero.z = 0;
+  startWave();
+}
+function waveDone() {
+  const r = REWARDS[wave - 1];
+  powers.add(r.id);
+  parts = wave;
+  sfx(523, 0.15, 'triangle', 0.08); setTimeout(() => sfx(784, 0.25, 'triangle', 0.08), 150);
+  if (wave === 5) { startWin(); return; }
+  $('bTitle').textContent = `Wave ${wave} cleared!`;
+  $('rName').textContent = 'New power: ' + r.name;
+  $('rDesc').textContent = r.desc;
+  $('rPart').textContent = `You found a UFO part. That's ${parts} of 5.`;
+  wave++;
+  state = 'between';
+  show('between');
+  hud(); save();
+}
+function startWin() {
+  state = 'win'; winT = 0;
+  clearWorld();
+  ufo.visible = true; ufo.beam.visible = false;
+  ufo.position.set(hero.x, 24, hero.z);
+  document.body.classList.remove('playing');
+  toast('All 5 UFO parts! Building your UFO...', 3000);
+  hud();
+  wave = 1; parts = 0; powers = new Set(); gems = 3;
+  save();
+}
+function die() {
+  state = 'dead';
+  sfx(300, 0.5, 'sawtooth', 0.06, 80);
+  show('dead');
+}
+
+/* ---------- actions ---------- */
+function fire() {
+  if (hero.fireCd > 0) return;
+  hero.fireCd = 0.26; hero.aim = 0.35;
+  let t = null, bd = 17;
+  for (const z of zombies) { const d = Math.hypot(z.x - hero.x, z.z - hero.z); if (d < bd) { bd = d; t = z; } }
+  let dx = hero.fx, dz = hero.fz;
+  if (t) { dx = t.x - hero.x; dz = t.z - hero.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; hero.fx = dx; hero.fz = dz; }
+  const frz = powers.has('freeze');
+  for (const a of powers.has('double') ? [-0.12, 0.12] : [0]) {
+    const c = Math.cos(a), s = Math.sin(a), vx = dx * c - dz * s, vz = dx * s + dz * c;
+    const m = new THREE.Mesh(blastGeo, frz ? freezeMat : blastMat);
+    const b = { m, x: hero.x + vx * 0.9, z: hero.z + vz * 0.9, vx: vx * 22, vz: vz * 22, life: 0.9 };
+    m.position.set(b.x, hero.y + 1, b.z);
+    scene.add(m);
+    blasts.push(b);
+  }
+  sfx(frz ? 1200 : 880, 0.08, 'square', 0.035, frz ? 600 : 300);
+}
+function build() {
+  if (state !== 'play') return;
+  if (gems < 1) { toast('You need a crystal to build. Zap zombies to get some!'); return; }
+  const x = cell(hero.x + hero.fx * 1.6), z = cell(hero.z + hero.fz * 1.6);
+  if (Math.abs(x) > 28 || Math.abs(z) > 28 || solidAt(x, z)) return;
+  if (Math.hypot(x - hero.x, z - hero.z) < 0.95) return;
+  if (zombies.some(zb => Math.hypot(zb.x - x, zb.z - z) < zb.r + 0.6)) return;
+  gems--;
+  const g = new THREE.Group();
+  box(1, 1.4, 1, 0xd9a86c, 0, 0.7, 0, g);
+  box(1.04, 0.16, 1.04, 0xf2c98f, 0, 1.42, 0, g);
+  box(1.04, 0.1, 1.04, 0xa87a45, 0, 0.7, 0, g);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  solids.push({ x, z, hp: 4, max: 4, mesh: g, built: true });
+  sfx(220, 0.12, 'triangle', 0.08, 330);
+  hud();
+}
+function jump() {
+  if (state === 'play' && hero.y <= 0.01) { hero.vy = 10; sfx(400, 0.15, 'triangle', 0.05, 800); }
+}
+function shield() {
+  if (state !== 'play' || !powers.has('shield') || hero.shieldCd > 0) return;
+  hero.shieldT = 4; hero.shieldCd = 12;
+  sfx(300, 0.4, 'sine', 0.08, 900);
+}
+
+/* ---------- input ---------- */
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.code] = 1;
+  if (e.repeat) return;
+  if (e.code === 'KeyB') build();
+  if (e.code === 'KeyE') shield();
+  if (e.code === 'Space') { jump(); e.preventDefault(); }
+});
+addEventListener('keyup', e => { keys[e.code] = 0; });
+const joy = { id: null, x: 0, y: 0 };
+const J = $('joy'), K = $('knob');
+function moveJoy(e) {
+  const r = J.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const l = Math.hypot(dx, dy), m = r.width / 2 - 18;
+  if (l > m) { dx *= m / l; dy *= m / l; }
+  joy.x = dx / m; joy.y = dy / m;
+  K.style.transform = `translate(${dx}px,${dy}px)`;
+}
+J.addEventListener('pointerdown', e => { e.preventDefault(); joy.id = e.pointerId; J.setPointerCapture(e.pointerId); moveJoy(e); });
+J.addEventListener('pointermove', e => { if (e.pointerId === joy.id) moveJoy(e); });
+const endJoy = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; K.style.transform = ''; } };
+J.addEventListener('pointerup', endJoy);
+J.addEventListener('pointercancel', endJoy);
+const F = $('bFire');
+F.addEventListener('pointerdown', e => { e.preventDefault(); firing = true; F.setPointerCapture(e.pointerId); F.classList.add('down'); });
+const stopFire = () => { firing = false; F.classList.remove('down'); };
+F.addEventListener('pointerup', stopFire);
+F.addEventListener('pointercancel', stopFire);
+for (const [id, fn] of [['bBuild', build], ['bJump', jump], ['bShield', shield]])
+  $(id).addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+function audioOn() {
+  if (ac) return;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+}
+let saved = null;
+$('bPlay').addEventListener('click', () => {
+  audioOn();
+  if (saved && saved.wave > 1) {
+    wave = saved.wave; gems = saved.gems; parts = saved.parts; powers = new Set(saved.powers);
+    saved = null;
+    startWave();
+  } else newGame();
+});
+$('bNew').addEventListener('click', () => { audioOn(); saved = null; newGame(); });
+$('bNext').addEventListener('click', startWave);
+$('bRetry').addEventListener('click', startWave);
+$('bAgain').addEventListener('click', newGame);
+
+/* ---------- update ---------- */
+const camPos = new THREE.Vector3(0, 12, 12), camLook = new THREE.Vector3();
+let T = 0;
+function update(dt) {
+  T += dt;
+  if (state === 'play') play(dt);
+
+  // gems spin
+  for (const g of gemsOnGround) { g.t += dt; g.m.rotation.y += dt * 2; g.m.position.y = 0.6 + Math.sin(g.t * 3) * 0.15; }
+
+  // hero pose
+  hero.g.position.set(hero.x, hero.y, hero.z);
+  hero.g.rotation.y = Math.atan2(hero.fx, hero.fz);
+  hero.bubble.visible = hero.shieldT > 0;
+
+  if (state === 'win') {
+    winT += dt;
+    ufo.rotation.y += dt * 2;
+    ufo.position.y = Math.max(7, 24 - winT * 9);
+    ufo.beam.visible = winT > 2;
+    if (winT > 2.3) {
+      const k = clamp((winT - 2.3) / 2, 0, 1);
+      hero.y = k * 6;
+      hero.g.scale.setScalar(1 - k * 0.7);
+    }
+    if (winT > 4.4) { hero.g.visible = false; ufo.position.y += (winT - 4.4) * dt * 30; }
+    if (winT > 5.6 && !$('win').classList.contains('on')) show('win');
+  }
+
+  // camera
+  let target, look;
+  if (state === 'title') {
+    const a = T * 0.12;
+    target = new THREE.Vector3(Math.sin(a) * 22, 8, Math.cos(a) * 22);
+    look = new THREE.Vector3(0, 3, 0);
+  } else if (state === 'win') {
+    target = new THREE.Vector3(hero.x, 9, hero.z + 16);
+    look = new THREE.Vector3(hero.x, 5, hero.z);
+  } else {
+    target = new THREE.Vector3(hero.x, 11.5, hero.z + 11);
+    look = new THREE.Vector3(hero.x, 0.5, hero.z - 1);
+  }
+  const k = 1 - Math.exp(-5 * dt);
+  camPos.lerp(target, k);
+  camLook.lerp(look, k);
+  cam.position.copy(camPos);
+  cam.lookAt(camLook);
+}
+
+function play(dt) {
+  // timers
+  hero.fireCd -= dt; hero.aim -= dt; hero.hurt -= dt;
+  if (hero.shieldT > 0) hero.shieldT -= dt;
+  if (hero.shieldCd > 0) {
+    hero.shieldCd -= dt;
+    $('bShield').classList.toggle('wait', hero.shieldCd > 0);
+    $('bShield').textContent = hero.shieldCd > 0 ? Math.ceil(hero.shieldCd) + '' : 'Shield';
+  }
+
+  // move
+  let mx = joy.x + (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let mz = joy.y + (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  const l = Math.hypot(mx, mz);
+  if (l > 1) { mx /= l; mz /= l; }
+  const moving = l > 0.12;
+  const sp = powers.has('speed') ? 9.5 : 6;
+  if (moving) {
+    hero.x += mx * sp * dt; hero.z += mz * sp * dt;
+    if (hero.aim <= 0) { const n = Math.hypot(mx, mz); hero.fx = mx / n; hero.fz = mz / n; }
+  }
+  pushOut(hero, 0.45);
+  hero.vy -= 28 * dt; hero.y += hero.vy * dt;
+  if (hero.y < 0) { hero.y = 0; hero.vy = 0; }
+  const sw = moving && hero.y === 0 ? Math.sin(T * 13) * 0.7 : 0;
+  hero.legL.rotation.x = sw; hero.legR.rotation.x = -sw;
+  hero.armL.rotation.x = -sw * 0.8;
+  hero.armR.rotation.x = hero.aim > 0 ? -1.5 : sw * 0.8;
+  hero.g.visible = hero.hurt <= 0 || ((T * 18) | 0) % 2 === 0;
+
+  if (firing || keys.KeyF || keys.KeyJ || keys.Enter) fire();
+
+  // spawn
+  if (spawnLeft > 0) {
+    spawnT -= dt;
+    if (spawnT <= 0) { makeZombie(false); spawnLeft--; spawnT = Math.max(0.6, 1.8 - wave * 0.2); }
+  }
+  if (!bossOut && spawnLeft <= 5) {
+    bossOut = true;
+    makeZombie(true);
+    toast('The Zombie King is here!');
+    sfx(90, 0.8, 'sawtooth', 0.08, 50);
+  }
+
+  // blasts
+  for (let i = blasts.length - 1; i >= 0; i--) {
+    const b = blasts[i];
+    b.x += b.vx * dt; b.z += b.vz * dt; b.life -= dt;
+    b.m.position.x = b.x; b.m.position.z = b.z;
+    let gone = b.life <= 0 || Math.abs(b.x) > EDGE || Math.abs(b.z) > EDGE;
+    if (!gone && solids.some(s => !s.built && Math.abs(b.x - s.x) < 0.5 && Math.abs(b.z - s.z) < 0.5)) gone = true;
+    if (!gone) for (const z of zombies) {
+      if (Math.hypot(z.x - b.x, z.z - b.z) < z.r + 0.25) { hitZombie(z, b); gone = true; break; }
+    }
+    if (gone) { scene.remove(b.m); blasts.splice(i, 1); }
+  }
+
+  // zombies
+  for (const z of zombies) {
+    const dx = hero.x - z.x, dz = hero.z - z.z, d = Math.hypot(dx, dz) || 1;
+    z.frozen -= dt; z.flash -= dt;
+    z.ice.visible = z.frozen > 0;
+    const zs = z.speed * (z.frozen > 0 ? 0.35 : 1);
+    z.x += dx / d * zs * dt; z.z += dz / d * zs * dt;
+    const hit = pushOut(z, z.r);
+    if (hit && hit.built) {
+      hit.hp -= dt * (z.boss ? 3 : 1);
+      hit.mesh.scale.y = 0.45 + 0.55 * Math.max(hit.hp, 0) / hit.max;
+      if (hit.hp <= 0) { removeSolid(hit); sfx(140, 0.2, 'sawtooth', 0.05, 70); }
+    }
+    z.g.position.set(z.x, 0, z.z);
+    z.g.rotation.y = Math.atan2(dx, dz);
+    const s = Math.sin(T * 7 * (z.frozen > 0 ? 0.35 : 1) + z.x) * 0.5;
+    z.legL.rotation.x = s; z.legR.rotation.x = -s;
+    z.inner.scale.setScalar(z.s * (z.flash > 0 ? 1.12 : 1));
+    if (d < z.r + 0.5 && hero.y < 1 && hero.hurt <= 0 && hero.shieldT <= 0) hurtHero(dx / d, dz / d);
+  }
+  for (let i = 0; i < zombies.length; i++) for (let j = i + 1; j < zombies.length; j++) {
+    const a = zombies[i], b = zombies[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), m = a.r + b.r;
+    if (d > 0.001 && d < m) { const p = (m - d) / d / 2; a.x -= dx * p; a.z -= dz * p; b.x += dx * p; b.z += dz * p; }
+  }
+  const boss = zombies.find(z => z.boss);
+  $('bossbar').style.display = boss ? 'block' : 'none';
+  if (boss) $('bossHp').style.width = (boss.hp / boss.maxHp * 100) + '%';
+
+  // pick up crystals
+  for (let i = gemsOnGround.length - 1; i >= 0; i--) {
+    const g = gemsOnGround[i];
+    if (Math.hypot(g.x - hero.x, g.z - hero.z) < 1.3) {
+      scene.remove(g.m); gemsOnGround.splice(i, 1); gems++;
+      sfx(1320, 0.08, 'sine', 0.06, 1760);
+      hud();
+    }
+  }
+
+  if (state === 'play' && spawnLeft === 0 && bossOut && zombies.length === 0) waveDone();
+}
+function hitZombie(z, b) {
+  z.hp--; z.flash = 0.12;
+  if (powers.has('freeze')) z.frozen = 2;
+  if (!z.boss) { const l = Math.hypot(b.vx, b.vz); z.x += b.vx / l * 0.35; z.z += b.vz / l * 0.35; }
+  sfx(200, 0.06, 'square', 0.03);
+  if (z.hp <= 0) {
+    scene.remove(z.g);
+    zombies.splice(zombies.indexOf(z), 1);
+    const n = z.boss ? 10 : Math.random() < 0.35 ? 2 : 1;
+    for (let i = 0; i < n; i++) dropGem(z.x, z.z);
+    sfx(z.boss ? 120 : 330, z.boss ? 0.8 : 0.2, 'sawtooth', 0.05, 60);
+  }
+}
+let ouchT;
+function hurtHero(dx, dz) {
+  hp--; hero.hurt = 1.2;
+  hero.x += dx * 1.6; hero.z += dz * 1.6;
+  pushOut(hero, 0.45);
+  $('ouch').style.opacity = 1;
+  clearTimeout(ouchT);
+  ouchT = setTimeout(() => { $('ouch').style.opacity = 0; }, 180);
+  sfx(160, 0.2, 'sawtooth', 0.07, 90);
+  hud();
+  if (hp <= 0) die();
+}
+
+/* ---------- loop + boot ---------- */
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  ren.render(scene, cam);
+}
+function boot(d) {
+  if (d && d.wave) saved = d;
+  else { try { saved = JSON.parse(localStorage.getItem('zpb-save') || 'null'); } catch (e) { saved = null; } }
+  if (saved && saved.wave > 1) {
+    $('bPlay').textContent = 'Continue wave ' + saved.wave;
+    $('bNew').hidden = false;
+  }
+  // a few zombies wander on the title screen
+  for (let i = 0; i < 4; i++) makeZombie(false);
+  hud();
+  requestAnimationFrame(loop);
+}
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
