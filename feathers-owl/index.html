@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Feathers the Owl</title>
+<meta name="claude:search" content="A gentle pet game for young children about a baby owl called Feathers. Decorate a brown egg with stickers, tap it until the owl hatches, feed her fish so she grows, then fly her around a forest collecting stars. Big touch buttons, no reading needed, day and night forest scenes, made for tablets. Like a virtual pet or egg-hatching game.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Feathers">
+<meta name="theme-color" content="#1d5c3b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--tray:136px;--sb:env(safe-area-inset-bottom);--acc:#ff8a1f;--leaf:#2f8a52}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{font:17px/1.3 Fredoka,"Chalkboard SE","Comic Sans MS",system-ui,sans-serif;color:#24311f;background:#1d5c3b;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,[role=button]:focus-visible{outline:4px solid #fff;outline-offset:3px}
+svg{display:block}
+
+/* the forest world behind every screen */
+#world{position:fixed;inset:0;overflow:hidden}
+.sky,.sky::after{position:absolute;inset:0;background:linear-gradient(#5db6ee,#b9e3ff 55%,#e4f5d0)}
+.sky::after{content:"";background:linear-gradient(#08122e,#1b2960 60%,#2b3c6e);opacity:0;transition:opacity 1.2s}
+.night .sky::after{opacity:1}
+.orb{position:absolute;top:13%;left:12%;width:clamp(60px,11vmin,110px);aspect-ratio:1;border-radius:50%;background:#ffd23f;box-shadow:0 0 50px 18px #ffe58a99;transition:background 1.2s,box-shadow 1.2s}
+.night .orb{background:#f3efdc;box-shadow:0 0 40px 8px #f3efdc55,inset -14px -8px 0 #d9d3b8}
+.stars{position:absolute;inset:0 0 40% 0;opacity:0;transition:opacity 1.2s}
+.night .stars{opacity:1}
+.stars i{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;animation:tw 3s infinite}
+.layer{position:absolute;left:0;right:0;bottom:0;background-repeat:repeat-x;background-size:auto 100%;background-position:0 100%}
+.far{height:52%}.near{height:34%}
+.ffs i{position:absolute;width:9px;height:9px;border-radius:50%;background:#fff6a0;box-shadow:0 0 12px 5px #fff36a88;opacity:0;transition:opacity 1.2s;animation:ff 7s ease-in-out infinite alternate}
+.night .ffs i{opacity:1}
+
+/* screens */
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.screen.on{display:flex}
+.bar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+.bar h1{margin:0;font-size:clamp(28px,5vw,46px);line-height:1.05;font-weight:700;color:#fff;text-shadow:0 3px 0 #0003;text-align:center;flex:1}
+.grp{display:flex;gap:10px}
+.sp{width:60px}
+.btn{width:60px;height:60px;border-radius:50%;background:#fff;color:#2b4a2f;display:grid;place-items:center;box-shadow:0 5px 0 #0002;flex:none;transition:transform .15s}
+.btn:active{transform:translateY(3px) scale(.96)}
+.btn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.btn.big{width:84px;height:84px}.btn.big svg{width:42px;height:42px}
+.go{background:var(--acc);color:#fff;box-shadow:0 6px 0 #c25e06}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+
+/* egg decorating */
+#egg .main{flex:1;display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 16px calc(16px + var(--sb));min-height:0}
+.eggwrap{flex:1;height:100%;min-height:0;display:flex;align-items:center;justify-content:center}
+#eggSvg{width:100%;height:100%;max-height:70vh;filter:drop-shadow(0 14px 10px #0004);touch-action:none;cursor:crosshair}
+.card{background:#fffaf0;border-radius:28px;padding:16px;box-shadow:0 8px 0 #0002;display:flex;flex-direction:column;gap:14px;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:420px}
+.sw{width:48px;height:48px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #0002}
+.sw.sel{box-shadow:0 0 0 4px var(--acc);transform:scale(1.12)}
+.stk{width:62px;height:62px;border-radius:18px;background:#efe6d6;display:grid;place-items:center}
+.stk svg{width:44px;height:44px}
+.stk.sel{background:#ffe2c2;box-shadow:0 0 0 4px var(--acc)}
+.acts{justify-content:space-between;align-items:center}
+@media (orientation:portrait){#egg .main{flex-direction:column;gap:12px}.card{width:100%;max-width:640px;padding:12px;gap:10px}.row{max-width:none;gap:8px}.eggwrap{min-height:34vh}}
+@media (orientation:portrait) and (max-width:560px){.sw{width:34px;height:34px;border-width:3px}.stk{width:50px;height:50px;border-radius:14px}.stk svg{width:36px;height:36px}.card .btn.big{width:64px;height:64px}.bar h1{font-size:26px}.btn{width:50px;height:50px}.sp{width:50px}}
+
+/* hatching */
+.hwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding-bottom:calc(20px + var(--sb));position:relative;touch-action:none;cursor:pointer}
+#hatchSvg{width:100%;height:100%;max-height:78vh;filter:drop-shadow(0 14px 10px #0004);overflow:visible}
+#wob,#hTop,#hOwlG{transform-box:fill-box}
+#wob{transform-origin:50% 100%;animation:idlewob 2.6s infinite}
+#wob.hit{animation:wob .35s}
+#crack{fill:none;stroke:#3b2412;stroke-width:3.5;stroke-linejoin:round;stroke-dasharray:100;transition:stroke-dashoffset .2s}
+#hTop{transform-origin:50% 50%;transition:transform .9s cubic-bezier(.2,.9,.3,1),opacity .9s}
+#hTop.off{transform:translate(90px,-260px) rotate(40deg);opacity:0}
+#hOwlG{transform-origin:50% 100%;transform:translateY(90px) scale(.4);opacity:0;transition:transform .8s cubic-bezier(.3,1.7,.5,1) .15s,opacity .3s .15s}
+#hOwlG.out{transform:none;opacity:1}
+.ring{position:absolute;left:50%;top:48%;width:110px;height:110px;margin:-55px;border-radius:50%;border:6px solid #fff;opacity:.8;animation:ring 1.6s infinite;pointer-events:none}
+.hdone{position:absolute;left:0;right:0;bottom:calc(30px + var(--sb));display:none;justify-content:center;z-index:6}
+.hdone.on{display:flex}
+
+/* home */
+.trunk{position:absolute;right:4%;top:0;bottom:0;width:clamp(54px,9vw,100px);background:linear-gradient(90deg,#4f3118,#7a4e2a 45%,#5a381c);border-radius:20px 20px 0 0}
+.branch{position:absolute;left:16%;right:5%;bottom:calc(var(--tray) + 30px + var(--sb));height:26px;border-radius:14px;background:linear-gradient(#80522c,#5a381c);box-shadow:0 6px 0 #0002}
+.branch::before,.branch::after{content:"";position:absolute;width:44px;height:22px;border-radius:0 100% 0 100%;background:var(--leaf)}
+.branch::before{left:8%;top:-16px;transform:rotate(-20deg)}
+.branch::after{left:2%;top:10px;transform:rotate(25deg)}
+.perch{position:absolute;left:50%;bottom:calc(var(--tray) + 48px + var(--sb));transform:translateX(-50%);z-index:3}
+.owl{width:calc(var(--os,1) * min(44vw,40vh));transition:width .9s cubic-bezier(.3,1.6,.5,1);cursor:pointer;touch-action:none}
+.owl>svg{width:100%;height:auto;animation:bob 3s ease-in-out infinite;overflow:visible}
+.lids ellipse{transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0);animation:blink 5s infinite}
+.wl,.wr{transform-box:fill-box}
+.wl{transform-origin:75% 12%}.wr{transform-origin:25% 12%}
+.flying .wl{animation:flapL .4s ease-in-out infinite}
+.flying .wr{animation:flapR .4s ease-in-out infinite}
+.owl.munch{animation:munch .5s}
+.owl.wig{animation:wiggle .5s}
+.tray{position:absolute;left:0;right:0;bottom:0;z-index:4;min-height:calc(var(--tray) + var(--sb));padding:12px 16px calc(12px + var(--sb));background:#6b4423;border-top:8px solid #4f3118;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.prog{flex:1 1 200px;max-width:340px;color:#fff}
+.lbl{font-weight:700;font-size:20px;margin-bottom:6px}
+.track{height:24px;border-radius:12px;background:#0004;overflow:hidden;box-shadow:inset 0 3px 0 #0003}
+#fill{height:100%;width:0;border-radius:12px;background:linear-gradient(90deg,#ffd23f,var(--acc));transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.basket{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.fish{width:78px;height:60px;border-radius:18px;background:#f5e3c4;display:grid;place-items:center;box-shadow:0 5px 0 #0003;touch-action:none}
+.fish svg{width:58px}
+.fish.gone{visibility:hidden}
+.fish.back{animation:pop .4s}
+.basket.hint .fish{animation:pulse 1.2s infinite}
+#flyBtn[hidden]{display:none}
+
+/* flying */
+#fly{touch-action:none;cursor:pointer}
+#flyOwl{position:absolute;left:0;top:0;width:min(26vw,24vh);z-index:3;pointer-events:none;will-change:transform}
+#flyOwl>svg{animation:none}
+#items{position:absolute;inset:0;pointer-events:none;z-index:2}
+.item{position:absolute;left:0;top:0;width:58px;will-change:transform}
+.item svg{width:100%;height:auto;filter:drop-shadow(0 0 10px #fff8)}
+.score{display:flex;align-items:center;gap:8px;background:#fff;border-radius:30px;padding:6px 18px 6px 10px;font-size:30px;font-weight:700;box-shadow:0 5px 0 #0002}
+.score svg{width:40px;height:40px}
+
+/* particles, dialog */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+.p{position:absolute;width:34px}
+.p svg{width:100%;height:auto}
+.ghost{position:absolute;width:70px;z-index:21}
+.ghost svg{width:100%}
+#modal{position:fixed;inset:0;z-index:30;background:#0008;display:none;align-items:center;justify-content:center;padding:20px}
+#modal.on{display:flex}
+#modal .card{max-width:420px;text-align:center;align-items:center}
+#modal h2{margin:0;font-size:30px;line-height:1.1}
+#modal p{margin:0;color:#5b5346}
+.no{background:#e9e1d3;color:#7a2d2d}.yes{background:var(--leaf);color:#fff;box-shadow:0 5px 0 #1d5c3b}
+
+@keyframes tw{50%{opacity:.25}}
+@keyframes ff{0%{transform:translate(0,0)}50%{transform:translate(40px,-30px)}100%{transform:translate(-30px,-60px)}}
+@keyframes pulse{50%{transform:scale(1.08)}}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes blink{0%,91%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+@keyframes wob{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@keyframes idlewob{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(-4deg)}90%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
+@keyframes ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+@keyframes flapL{50%{transform:rotate(38deg)}}
+@keyframes flapR{50%{transform:rotate(-38deg)}}
+@keyframes munch{30%{transform:scale(1.12,.88)}60%{transform:scale(.94,1.08)}}
+@keyframes wiggle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="world">
+  <div class="sky"></div><div class="orb"></div><div class="stars" id="stars"></div>
+  <div class="layer far" id="far"></div><div class="ffs" id="ffs"></div><div class="layer near" id="near"></div>
+</div>
+
+<section id="egg" class="screen" aria-label="Decorate your egg">
+  <header class="bar"><span class="sp"></span><h1>Decorate your egg</h1><button class="btn snd" aria-label="Sound on or off"></button></header>
+  <div class="main">
+    <div class="eggwrap"><svg id="eggSvg" viewBox="0 0 200 260" role="img" aria-label="Your egg. Tap it to add a sticker."></svg></div>
+    <div class="card" id="tools">
+      <div class="row" id="eggCols"></div>
+      <div class="row" id="stickers"></div>
+      <div class="row" id="stCols"></div>
+      <div class="row acts"><button class="btn" id="undoBtn" aria-label="Take off the last sticker"></button><button class="btn big go pulse" id="goBtn" aria-label="Hatch my egg"></button></div>
+    </div>
+  </div>
+</section>
+
+<section id="hatch" class="screen" aria-label="Hatch the egg">
+  <header class="bar"><span class="sp"></span><h1 id="hTitle">Tap the egg!</h1><button class="btn snd" aria-label="Sound on or off"></button></header>
+  <div class="hwrap" id="hwrap">
+    <svg id="hatchSvg" viewBox="-40 -150 280 420" role="img" aria-label="Your egg. Tap it to hatch.">
+      <g id="wob"><g id="hOwlG"><g id="hOwl"></g></g><g id="hBot" clip-path="url(#cb)"></g><g id="hTop" clip-path="url(#ct)"></g>
+      <path id="crack" pathLength="100" d="M8 140L15 140L35 125L55 145L75 125L95 145L115 125L135 145L155 125L175 140L192 140"/></g>
+    </svg>
+    <div class="ring" id="ring"></div>
+  </div>
+  <div class="hdone" id="hDone"><button class="btn big go pulse" id="toHome" aria-label="Go to the forest"></button></div>
+</section>
+
+<section id="home" class="screen" aria-label="Feathers in the forest">
+  <div class="trunk"></div><div class="branch"></div>
+  <div class="perch"><div id="owl" class="owl" role="button" tabindex="0" aria-label="Pat Feathers"></div></div>
+  <header class="bar">
+    <button class="btn" id="newBtn" aria-label="Start a new egg (grown-ups)"></button>
+    <h1>Feathers</h1>
+    <div class="grp"><button class="btn" id="dnBtn" aria-label="Day or night"></button><button class="btn snd" aria-label="Sound on or off"></button></div>
+  </header>
+  <div class="tray">
+    <div class="prog"><div class="lbl" id="stLbl"></div><div class="track"><div id="fill"></div></div></div>
+    <div class="basket" id="basket"></div>
+    <button class="btn big go pulse" id="flyBtn" aria-label="Fly around the forest" hidden></button>
+  </div>
+</section>
+
+<section id="fly" class="screen" aria-label="Fly with Feathers">
+  <header class="bar"><button class="btn" id="homeBtn" aria-label="Back to the tree"></button><div class="score" aria-label="Stars collected"><span id="scoreStar"></span><b id="score">0</b></div><button class="btn snd" aria-label="Sound on or off"></button></header>
+  <div id="items"></div>
+  <div id="flyOwl" class="owl flying"></div>
+</section>
+
+<div id="fx"></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card">
+    <h2 id="mTitle">Start a new egg?</h2>
+    <p>Feathers will fly off to live in the big forest, and you can decorate a brand new egg.</p>
+    <div class="row" style="gap:24px"><button class="btn big no" id="mNo" aria-label="No, keep Feathers"></button><button class="btn big yes" id="mYes" aria-label="Yes, new egg"></button></div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <clipPath id="ec"><path d="M100 8C158 8 192 112 192 168C192 224 152 252 100 252C48 252 8 224 8 168C8 112 42 8 100 8Z"/></clipPath>
+  <clipPath id="ct"><polygon points="-50,-200 250,-200 250,140 175,140 155,125 135,145 115,125 95,145 75,125 55,145 35,125 15,140 -50,140"/></clipPath>
+  <clipPath id="cb"><polygon points="-50,140 15,140 35,125 55,145 75,125 95,145 115,125 135,145 155,125 175,140 250,140 250,320 -50,320"/></clipPath>
+</defs></svg>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='feathers-owl-v1';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EGG_COLS=['#8a5a35','#c49a6c','#f4ead8','#f7a8c4','#8fcaf2','#b8a2ea','#9fe0ab','#ffd36b'];
+const ST_COLS=['#ff4d6d','#ff9f1c','#ffd60a','#2ec4b6','#3a86ff','#8338ec','#ffffff','#4a2c14'];
+const STICKERS=['star','heart','dot','flower','stripe'];
+const NEED=7;
+const NAMES=['Baby Feathers','Little Feathers','Big Feathers'];
+const def=()=>({screen:'egg',egg:'#8a5a35',st:[],pick:'star',pc:'#ffd60a',taps:0,fish:0,night:false,mute:false,stars:0});
+let S=def();
+
+const I={
+  arrow:'<path d="M5 12h13M13 6l6 6-6 6"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',
+  on:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6M19.5 6a8 8 0 010 12"/>',
+  off:'<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
+  sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/>',
+  home:'<path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>',
+  wings:'<path d="M12 15C10 9 6 6 2 7c.5 4.5 4 8 10 8zM12 15c2-6 6-9 10-8-.5 4.5-4 8-10 8z"/>',
+  egg:'<path d="M12 3c4 0 7 7 7 11a7 7 0 01-14 0c0-4 3-11 7-11z"/><path d="M9 13l2 2 4-4"/>',
+  yes:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+  no:'<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const icon=k=>`<svg viewBox="0 0 24 24">${I[k]}</svg>`;
+
+function starPts(r1,r2){const p=[];for(let i=0;i<10;i++){const r=i%2?r2:r1,a=Math.PI/5*i-Math.PI/2;p.push((r*Math.cos(a)).toFixed(1)+','+(r*Math.sin(a)).toFixed(1))}return p.join(' ')}
+const SHAPE={
+  star:c=>`<polygon points="${starPts(17,7.5)}" fill="${c}" stroke="#0003" stroke-width="1.5" stroke-linejoin="round"/>`,
+  heart:c=>`<path d="M0 13C-23-2-15-21 0-9C15-21 23-2 0 13Z" fill="${c}" stroke="#0003" stroke-width="1.5"/>`,
+  dot:c=>`<circle r="11" fill="${c}" stroke="#0003" stroke-width="1.5"/>`,
+  flower:c=>[0,72,144,216,288].map(a=>`<circle cx="${(10*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(10*Math.sin(a*Math.PI/180)).toFixed(1)}" r="7.5" fill="${c}" stroke="#0002"/>`).join('')+'<circle r="6" fill="#ffd60a" stroke="#0003"/>',
+  stripe:c=>`<path d="M-120 -7Q-90 -14 -60 -7T0 -7T60 -7T120 -7V7Q90 0 60 7T0 7T-60 7T-120 7Z" fill="${c}" stroke="#0002"/>`
+};
+const EGG='M100 8C158 8 192 112 192 168C192 224 152 252 100 252C48 252 8 224 8 168C8 112 42 8 100 8Z';
+function eggInner(){
+  return `<path d="${EGG}" fill="${S.egg}"/>
+  <g clip-path="url(#ec)">${S.st.map(s=>`<g transform="translate(${s.x} ${s.y}) rotate(${s.r}) scale(${s.s})">${(SHAPE[s.k]||SHAPE.dot)(s.c)}</g>`).join('')}
+  <ellipse cx="64" cy="82" rx="16" ry="34" fill="#fff" opacity=".28" transform="rotate(22 64 82)"/>
+  <path d="M8 168C8 224 48 252 100 252C152 252 192 224 192 168C170 220 40 225 8 168Z" fill="#000" opacity=".1"/></g>
+  <path d="${EGG}" fill="none" stroke="#0003" stroke-width="3"/>`;
+}
+
+function owlSVG(st){
+  const P=[{b:'#dccdb8',w:'#c4ae94',f:'#f8f1e6',bel:'#f1e7d8'},{b:'#a8794c',w:'#875d36',f:'#f2dfc3',bel:'#e4c8a0'},{b:'#8b5a2b',w:'#663f1e',f:'#f4e2c2',bel:'#e9cb9c'}][st];
+  const tufts=st?`<path d="M46 74L${st===2?50:58} ${st===2?12:36}L86 56Z M154 74L${st===2?150:142} ${st===2?12:36}L114 56Z" fill="${P.w}"/>`:'';
+  const fluff=st===0?`<g fill="${P.b}">${[[60,60],[78,50],[100,46],[122,50],[140,60],[36,110],[164,110],[34,150],[166,150]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="13"/>`).join('')}</g>`:'';
+  let chev='';
+  if(st===2)[[132,[86,104,122]],[150,[77,95,113,131]],[168,[86,104,122]],[186,[95,113]]].forEach(([y,xs])=>xs.forEach(x=>chev+=`<path d="M${x-6} ${y}L${x} ${y+6}L${x+6} ${y}"/>`));
+  return `<svg viewBox="0 0 200 220" aria-hidden="true">
+  ${tufts}
+  <g class="wl"><ellipse cx="40" cy="138" rx="22" ry="${st?50:40}" fill="${P.w}" transform="rotate(14 40 138)"/></g>
+  <g class="wr"><ellipse cx="160" cy="138" rx="22" ry="${st?50:40}" fill="${P.w}" transform="rotate(-14 160 138)"/></g>
+  <ellipse cx="100" cy="128" rx="68" ry="80" fill="${P.b}"/>
+  ${fluff}
+  <ellipse cx="100" cy="154" rx="44" ry="50" fill="${P.bel}"/>
+  <g fill="none" stroke="${P.w}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${chev}</g>
+  <circle cx="72" cy="96" r="31" fill="${P.f}"/><circle cx="128" cy="96" r="31" fill="${P.f}"/>
+  <circle cx="72" cy="96" r="${st?19:21}" fill="#ffc93c"/><circle cx="128" cy="96" r="${st?19:21}" fill="#ffc93c"/>
+  <circle cx="72" cy="98" r="${st?11:13}" fill="#2b1a0e"/><circle cx="128" cy="98" r="${st?11:13}" fill="#2b1a0e"/>
+  <circle cx="77" cy="91" r="4.5" fill="#fff"/><circle cx="133" cy="91" r="4.5" fill="#fff"/>
+  <g class="lids"><ellipse cx="72" cy="96" rx="23" ry="23" fill="${P.f}"/><ellipse cx="128" cy="96" rx="23" ry="23" fill="${P.f}"/></g>
+  <circle cx="48" cy="124" r="8" fill="#ff8fa3" opacity=".5"/><circle cx="152" cy="124" r="8" fill="#ff8fa3" opacity=".5"/>
+  <path d="M90 110L110 110L100 128Z" fill="#f39c12" stroke="#c97a08" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="#f39c12"><ellipse cx="78" cy="208" rx="14" ry="7"/><ellipse cx="122" cy="208" rx="14" ry="7"/></g>
+  </svg>`;
+}
+const FISHC=['#4ab0e6','#ff9f43','#9fb0c0','#ff6b8b'];
+const fishSVG=c=>`<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 6L14 15Q30 2 47 8Q62 14 62 20Q62 26 47 32Q30 38 14 25L2 34L7 20Z" fill="${c}" stroke="#0003" stroke-width="1.5" stroke-linejoin="round"/><circle cx="50" cy="17" r="3.4" fill="#1b2a38"/><path d="M31 12Q35 20 31 28" stroke="#0003" stroke-width="2.5" fill="none"/></svg>`;
+const starSVG=`<svg viewBox="-19 -19 38 38" aria-hidden="true"><polygon points="${starPts(18,8)}" fill="#ffd23f" stroke="#e8a200" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const heartSVG='<svg viewBox="-14 -14 28 28" aria-hidden="true"><path d="M0 9C-16-2-11-14 0-6C11-14 16-2 0 9Z" fill="#ff4d6d"/></svg>';
+
+/* ---------- saving ---------- */
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));return j&&typeof j==='object'?j:null}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- sounds ---------- */
+let AC=null;
+function ac(){if(S.mute)return null;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+function tone(f,d=.15,type='sine',v=.2,f2=0,delay=0){const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const sfx={
+  pop:()=>tone(500+Math.random()*300,.14,'sine',.25,1300),
+  tick:()=>tone(760,.06,'triangle',.15),
+  crack:()=>{tone(200,.09,'square',.1,80);tone(1500,.05,'square',.04,500,.03)},
+  hoot:()=>{const b=[760,580,440][stage()];tone(b,.25,'sine',.3,b*.88);tone(b*.95,.42,'sine',.3,b*.8,.32)},
+  munch:()=>{for(let i=0;i<3;i++)tone(320+i*50,.07,'triangle',.18,200,i*.11)},
+  chime:()=>[784,988,1319].forEach((f,i)=>tone(f,.25,'sine',.16,0,i*.07)),
+  fanfare:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.32,'triangle',.2,0,i*.13)),
+  swish:()=>tone(300,.3,'sine',.12,900)
+};
+
+/* ---------- particles ---------- */
+const fxEl=$('fx');
+function burst(x,y,html,n=8,spread=130,up=false){
+  if(RM)n=Math.min(n,3);
+  for(let i=0;i<n;i++){
+    const d=document.createElement('div');d.className='p';d.innerHTML=html;d.style.left=x+'px';d.style.top=y+'px';fxEl.appendChild(d);
+    const a=up?-Math.PI*(.15+Math.random()*.7):Math.random()*Math.PI*2,r=spread*(.4+Math.random()*.6);
+    const an=d.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:1},{transform:`translate(calc(-50% + ${Math.cos(a)*r}px),calc(-50% + ${Math.sin(a)*r}px)) scale(${.7+Math.random()*.6})`,opacity:0}],{duration:800+Math.random()*600,easing:'cubic-bezier(.2,.8,.3,1)'});
+    an.onfinish=()=>d.remove();
+  }
+}
+function replay(el,cls){el.classList.remove(cls);el.getBoundingClientRect();el.classList.add(cls)}
+const mid=el=>{const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2,r]};
+
+/* ---------- the forest ---------- */
+function rng(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+function trees(col,seed,W,H,n){
+  const r=rng(seed);let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g fill="${col}"><rect x="0" y="${H-30}" width="${W}" height="31"/>`;
+  for(let i=0;i<n;i++){
+    const x=95+(W-190)*(i+r()*.7)/n;
+    if(r()<.55){const h=H*(.5+r()*.45),w=h*.5;for(let k=0;k<3;k++){const top=H-30-h+k*h*.22,bot=top+h*.45,ww=w*(.6+k*.25);s+=`<path d="M${x.toFixed(0)} ${top.toFixed(0)}L${(x+ww/2).toFixed(0)} ${bot.toFixed(0)}L${(x-ww/2).toFixed(0)} ${bot.toFixed(0)}Z"/>`}s+=`<rect x="${(x-5).toFixed(0)}" y="${(H-30-h*.2).toFixed(0)}" width="10" height="${(h*.2+2).toFixed(0)}"/>`}
+    else{const h=H*(.4+r()*.3);s+=`<rect x="${(x-7).toFixed(0)}" y="${(H-30-h*.5).toFixed(0)}" width="14" height="${(h*.5+2).toFixed(0)}"/><circle cx="${x.toFixed(0)}" cy="${(H-30-h*.64).toFixed(0)}" r="${(h*.3).toFixed(0)}"/><circle cx="${(x-h*.2).toFixed(0)}" cy="${(H-30-h*.5).toFixed(0)}" r="${(h*.22).toFixed(0)}"/><circle cx="${(x+h*.2).toFixed(0)}" cy="${(H-30-h*.5).toFixed(0)}" r="${(h*.22).toFixed(0)}"/>`}
+  }
+  return `url("data:image/svg+xml,${encodeURIComponent(s+'</g></svg>')}")`;
+}
+function drawWorld(){
+  document.body.classList.toggle('night',S.night);
+  $('far').style.backgroundImage=trees(S.night?'#1c4747':'#62a96c',7,900,300,7);
+  $('near').style.backgroundImage=trees(S.night?'#0f2e2c':'#2f7d48',29,800,300,5);
+  $('dnBtn').innerHTML=icon(S.night?'sun':'moon');
+}
+$('stars').innerHTML=Array.from({length:45},()=>`<i style="left:${(Math.random()*100).toFixed(1)}%;top:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*3).toFixed(1)}s;transform:scale(${(.5+Math.random()).toFixed(2)})"></i>`).join('');
+$('ffs').innerHTML=Array.from({length:8},()=>`<i style="left:${(5+Math.random()*90).toFixed(1)}%;top:${(55+Math.random()*30).toFixed(1)}%;animation-delay:-${(Math.random()*7).toFixed(1)}s"></i>`).join('');
+
+/* ---------- screens ---------- */
+const stage=()=>S.fish>=14?2:S.fish>=5?1:0;
+function show(name){
+  S.screen=name;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===name));
+  if(name==='egg')drawEggScreen();
+  if(name==='hatch')drawHatch();
+  if(name==='home')drawHome();
+  if(name==='fly')startFly();
+  save();
+}
+function drawSound(){document.querySelectorAll('.snd').forEach(b=>b.innerHTML=icon(S.mute?'off':'on'))}
+
+/* egg decorating */
+const eggSvg=$('eggSvg');
+function drawEgg(){eggSvg.innerHTML=eggInner()}
+function drawTools(){
+  $('eggCols').innerHTML=EGG_COLS.map(c=>`<button class="sw${c===S.egg?' sel':''}" style="background:${c}" data-egg="${c}" aria-label="Egg colour"></button>`).join('');
+  $('stickers').innerHTML=STICKERS.map(k=>`<button class="stk${k===S.pick?' sel':''}" data-k="${k}" aria-label="${k} sticker"><svg viewBox="-24 -24 48 48">${k==='stripe'?`<g transform="scale(.19 1.5)">${SHAPE.stripe(S.pc)}</g>`:SHAPE[k](S.pc)}</svg></button>`).join('');
+  $('stCols').innerHTML=ST_COLS.map(c=>`<button class="sw${c===S.pc?' sel':''}" style="background:${c}" data-pc="${c}" aria-label="Sticker colour"></button>`).join('');
+}
+function drawEggScreen(){drawEgg();drawTools();$('undoBtn').innerHTML=icon('undo');$('goBtn').innerHTML=icon('arrow')}
+$('tools').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.egg){S.egg=b.dataset.egg;sfx.tick();drawEgg()}
+  else if(b.dataset.k){S.pick=b.dataset.k;sfx.tick()}
+  else if(b.dataset.pc){S.pc=b.dataset.pc;sfx.tick()}
+  else if(b.id==='undoBtn'){if(S.st.pop())sfx.swish();drawEgg()}
+  else if(b.id==='goBtn'){sfx.chime();S.taps=0;show('hatch');return}
+  drawTools();save();
+});
+eggSvg.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  const p=eggSvg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(eggSvg.getScreenCTM().inverse());
+  if(q.y<4||q.y>256)return;
+  const stripe=S.pick==='stripe';
+  S.st.push({k:S.pick,x:stripe?100:Math.round(q.x),y:Math.round(q.y),r:stripe?0:Math.round(Math.random()*40-20),s:stripe?1:+(.9+Math.random()*.5).toFixed(2),c:S.pc});
+  if(S.st.length>120)S.st.shift();
+  drawEgg();sfx.pop();save();
+  if(!stripe)burst(e.clientX,e.clientY,starSVG,3,50);
+});
+
+/* hatching */
+function drawHatch(){
+  const inner=eggInner();
+  $('hBot').innerHTML=inner;$('hTop').innerHTML=inner;
+  $('hOwl').innerHTML=owlSVG(0).replace('<svg ','<svg x="22" y="0" width="156" height="172" ');
+  $('hTop').classList.remove('off');$('hOwlG').classList.remove('out');
+  $('hDone').classList.remove('on');$('ring').style.display='';$('crack').style.opacity=1;
+  $('hTitle').textContent='Tap the egg!';
+  $('toHome').innerHTML=icon('arrow');
+  setCrack();
+}
+function setCrack(){$('crack').style.strokeDashoffset=S.taps<2?100:100-Math.min(1,(S.taps-1)/(NEED-2))*100}
+$('hwrap').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(S.taps>=NEED)return;
+  S.taps++;replay($('wob'),'hit');sfx.crack();setCrack();
+  burst(e.clientX,e.clientY,`<svg viewBox="0 0 10 10"><path d="M0 0L10 3L4 10Z" fill="${S.egg}" stroke="#0003"/></svg>`,4,70);
+  if(S.taps>=NEED){
+    $('ring').style.display='none';$('crack').style.opacity=0;
+    $('hTop').classList.add('off');$('hOwlG').classList.add('out');
+    const[x,y]=mid($('hatchSvg'));
+    setTimeout(()=>{sfx.fanfare();burst(x,y,starSVG,14,260);burst(x,y,heartSVG,6,200,true)},250);
+    setTimeout(()=>{sfx.hoot();$('hTitle').textContent='Hello, Feathers!';$('hDone').classList.add('on')},1100);
+    S.fish=0;S.screen='home';
+  }
+  save();
+});
+$('toHome').addEventListener('click',()=>{sfx.chime();show('home')});
+
+/* home */
+const owlEl=$('owl');
+function drawHome(){
+  $('newBtn').innerHTML=icon('egg');$('flyBtn').innerHTML=icon('wings');
+  drawOwl();drawProg();
+  if(!$('basket').children.length)$('basket').innerHTML=FISHC.map((c,i)=>`<button class="fish" data-i="${i}" aria-label="Give Feathers a fish">${fishSVG(c)}</button>`).join('');
+}
+function drawOwl(){const st=stage();owlEl.innerHTML=owlSVG(st);owlEl.style.setProperty('--os',[.55,.78,1][st])}
+function drawProg(){
+  const st=stage(),f=S.fish,p=st===0?f/5:st===1?(f-5)/9:1;
+  $('fill').style.width=(Math.max(.04,p)*100)+'%';
+  $('stLbl').textContent=NAMES[st];
+  $('flyBtn').hidden=st<2;
+  $('basket').classList.toggle('hint',f<2);
+}
+function feed(){
+  const before=stage();S.fish++;
+  sfx.munch();replay(owlEl,'munch');
+  const[x,,r]=mid(owlEl);burst(x,r.top+r.height*.3,heartSVG,4,110,true);
+  if(stage()>before){
+    setTimeout(()=>{drawOwl();sfx.fanfare();const[a,b]=mid(owlEl);burst(a,b,starSVG,16,260)},450);
+  }
+  drawProg();save();
+}
+let drag=null;
+const place=(g,x,y)=>{g.style.left=x+'px';g.style.top=y+'px'};
+$('basket').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.fish');if(!b||drag)return;e.preventDefault();
+  const r=b.getBoundingClientRect(),g=document.createElement('div');
+  g.className='ghost';g.innerHTML=fishSVG(FISHC[b.dataset.i]);fxEl.appendChild(g);
+  const w=70,x=r.left+(r.width-w)/2,y=r.top+(r.height-w*.625)/2;place(g,x,y);
+  b.classList.add('gone');drag={b,g,id:e.pointerId,sx:e.clientX,sy:e.clientY,x,y,moved:false};sfx.tick();
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(Math.hypot(dx,dy)>12)drag.moved=true;
+  place(drag.g,drag.x+dx,drag.y+dy);
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  const[cx,cy]=mid(d.g),o=owlEl.getBoundingClientRect();
+  const over=cx>o.left-40&&cx<o.right+40&&cy>o.top-40&&cy<o.bottom+40;
+  const back=()=>{d.b.classList.remove('gone');replay(d.b,'back')};
+  if(!d.moved||over){
+    const gr=d.g.getBoundingClientRect(),tx=o.left+o.width/2-gr.width/2,ty=o.top+o.height*.55-gr.height/2;
+    const an=d.g.animate([{left:gr.left+'px',top:gr.top+'px',transform:'scale(1)'},{left:tx+'px',top:ty+'px',transform:'scale(.35)',opacity:.4}],{duration:over?220:520,easing:'cubic-bezier(.4,0,.6,1)'});
+    an.onfinish=()=>{d.g.remove();feed();setTimeout(back,500)};
+  }else{
+    const gr=d.g.getBoundingClientRect();
+    d.g.animate([{left:gr.left+'px',top:gr.top+'px'},{left:d.x+'px',top:d.y+'px'}],{duration:300,easing:'ease-out'}).onfinish=()=>{d.g.remove();back()};
+  }
+}
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+owlEl.addEventListener('pointerdown',e=>{e.preventDefault();sfx.hoot();replay(owlEl,'wig');const[x,,r]=mid(owlEl);burst(x,r.top+r.height*.25,heartSVG,3,90,true)});
+owlEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sfx.hoot();replay(owlEl,'wig')}});
+$('dnBtn').addEventListener('click',()=>{S.night=!S.night;drawWorld();S.night?tone(440,.4,'sine',.15,330):sfx.chime();save()});
+$('flyBtn').addEventListener('click',()=>{sfx.swish();show('fly')});
+$('newBtn').addEventListener('click',()=>{sfx.tick();$('mNo').innerHTML=icon('no');$('mYes').innerHTML=icon('yes');$('modal').classList.add('on')});
+$('mNo').addEventListener('click',()=>{sfx.tick();$('modal').classList.remove('on')});
+$('mYes').addEventListener('click',()=>{
+  $('modal').classList.remove('on');sfx.swish();
+  const keep={night:S.night,mute:S.mute,stars:S.stars};S=Object.assign(def(),keep);show('egg');
+});
+document.addEventListener('click',e=>{if(e.target.closest('.snd')){S.mute=!S.mute;drawSound();save();sfx.tick()}});
+
+/* flying */
+const flyOwl=$('flyOwl'),itemsEl=$('items');
+let F=null;
+function startFly(){
+  $('homeBtn').innerHTML=icon('home');$('scoreStar').innerHTML=starSVG;
+  flyOwl.innerHTML=owlSVG(2);itemsEl.innerHTML='';
+  F={x:innerWidth*.3,y:innerHeight*.45,tx:innerWidth*.3,ty:innerHeight*.45,items:[],off:0,spawn:.5,last:performance.now(),score:0,t:0};
+  $('score').textContent='0';
+  requestAnimationFrame(loop);
+}
+function spawn(){
+  const fish=Math.random()<.3,el=document.createElement('div');
+  el.className='item';el.innerHTML=fish?fishSVG(FISHC[Math.floor(Math.random()*4)]):starSVG;
+  itemsEl.appendChild(el);
+  F.items.push({el,fish,x:innerWidth+40,y:innerHeight*(.18+Math.random()*.5),ph:Math.random()*6,sp:120+Math.random()*90});
+}
+function loop(now){
+  if(!F||S.screen!=='fly'){F=null;return}
+  const dt=Math.min(.05,(now-F.last)/1000);F.last=now;F.off+=dt;F.t+=dt;
+  $('far').style.backgroundPositionX=(-F.off*35).toFixed(1)+'px';
+  $('near').style.backgroundPositionX=(-F.off*110).toFixed(1)+'px';
+  const k=Math.min(1,dt*5);F.x+=(F.tx-F.x)*k;F.y+=(F.ty-F.y)*k;
+  const w=flyOwl.offsetWidth,h=w*1.1,bob=Math.sin(F.t*3)*6;
+  const tilt=Math.max(-18,Math.min(18,(F.tx-F.x)*.06));
+  flyOwl.style.transform=`translate(${(F.x-w/2).toFixed(1)}px,${(F.y-h/2+bob).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg)`;
+  F.spawn-=dt;if(F.spawn<=0){F.spawn=.8+Math.random()*.8;spawn()}
+  for(let i=F.items.length-1;i>=0;i--){
+    const it=F.items[i];it.x-=it.sp*dt;const y=it.y+Math.sin(F.t*2+it.ph)*14;
+    it.el.style.transform=`translate(${(it.x-29).toFixed(1)}px,${(y-29).toFixed(1)}px)`;
+    if(Math.hypot(it.x-F.x,y-F.y)<w*.5){
+      it.el.remove();F.items.splice(i,1);F.score++;S.stars++;$('score').textContent=F.score;
+      if(it.fish){sfx.munch();burst(it.x,y,heartSVG,4,90,true)}else{sfx.chime();burst(it.x,y,starSVG,6,100)}
+      if(F.score%10===0){sfx.fanfare();burst(F.x,F.y,starSVG,14,240)}
+      save();
+    }else if(it.x<-80){it.el.remove();F.items.splice(i,1)}
+  }
+  requestAnimationFrame(loop);
+}
+$('fly').addEventListener('pointerdown',e=>{if(e.target.closest('button,.score'))return;e.preventDefault();if(F){F.tx=e.clientX;F.ty=Math.max(innerHeight*.12,Math.min(innerHeight*.88,e.clientY))}});
+$('fly').addEventListener('pointermove',e=>{if(!F||e.target.closest('button'))return;if(e.pointerType==='mouse'&&!e.buttons)return;F.tx=e.clientX;F.ty=Math.max(innerHeight*.12,Math.min(innerHeight*.88,e.clientY))});
+addEventListener('keydown',e=>{if(!F)return;const m={ArrowUp:[0,-60],ArrowDown:[0,60],ArrowLeft:[-60,0],ArrowRight:[60,0]}[e.key];if(m){e.preventDefault();F.tx=Math.max(40,Math.min(innerWidth-40,F.tx+m[0]));F.ty=Math.max(innerHeight*.12,Math.min(innerHeight*.88,F.ty+m[1]))}});
+$('homeBtn').addEventListener('click',()=>{sfx.swish();$('far').style.backgroundPositionX='0px';$('near').style.backgroundPositionX='0px';show('home')});
+
+/* ---------- start ---------- */
+function start(d){
+  S=Object.assign(def(),load()||{},(d&&d.S)||{});
+  if(!Array.isArray(S.st))S.st=[];
+  if(S.screen==='fly')S.screen='home';
+  if(!['egg','hatch','home'].includes(S.screen))S.screen='egg';
+  if(S.screen==='hatch'&&S.taps>=NEED)S.screen='home';
+  drawWorld();drawSound();show(S.screen);
+  window.claude?.hot?.snapshot?.(()=>({S}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
